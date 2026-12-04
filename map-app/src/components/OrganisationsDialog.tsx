@@ -3,7 +3,6 @@ import {
   cancelInvite,
   createInvite,
   getOrganisationDetails,
-  inviteLink,
   leaveOrganisation,
   removeMember,
   updateMemberRole,
@@ -13,6 +12,7 @@ import {
 import { errorMessage } from '../errors';
 import { useAuth } from '../hooks/useAuth';
 import { useOrganisations } from '../hooks/useOrganisations';
+import { inviteMessage } from '../inviteMessage';
 import { ROLE_LABELS } from '../roles';
 import { CopyText } from './CopyText';
 import { Dialog } from './Dialog';
@@ -20,28 +20,6 @@ import { useNotice } from './Notices';
 import { OrganisationPhotos, type PhotoToAlign } from './OrganisationPhotos';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const messageDateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-
-function withArticle(word: string): string {
-  return `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word}`;
-}
-
-/**
- * The message an inviter copies and sends by hand (email, WhatsApp). Neon
- * Auth's own invitation email is turned off, so this is the only invite
- * people get. The steps match the button names in AcceptInviteDialog.
- */
-function inviteMessage(organisationName: string, invite: OrgInvite): string {
-  return [
-    `You’ve been invited to join ${organisationName} on the Earthlings Learning map as ${withArticle(ROLE_LABELS[invite.role].toLowerCase())}.`,
-    '',
-    `1. Open this link: ${inviteLink(invite.id)}`,
-    `2. Sign in, or create an account, using ${invite.email}. The invite only works with this email address.`,
-    `3. Choose “Join ${organisationName}”.`,
-    '',
-    `The invite expires on ${messageDateFormat.format(new Date(invite.expiresAt))}.`,
-  ].join('\n');
-}
 
 interface OrganisationsDialogProps {
   onClose: () => void;
