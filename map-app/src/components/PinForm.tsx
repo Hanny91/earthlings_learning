@@ -70,7 +70,7 @@ export function PinForm({ lat, lng, pin, onClose, onSaved }: PinFormProps) {
       <form className="form" onSubmit={handleSubmit}>
         <p className="form-advice">
           Please only record pins on private land if you have the landowner’s permission. Public pins can be seen by
-          anyone, including people who aren’t signed in.
+          anyone signed in.
         </p>
         <p className="form-location">
           Location: {lat.toFixed(5)}, {lng.toFixed(5)}
