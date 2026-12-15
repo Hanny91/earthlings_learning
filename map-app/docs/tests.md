@@ -8,8 +8,9 @@ Tests run locally for now. They'll move to CI later (see [CI](#ci-later)).
 
 ## Running them
 
+From the app's folder (`map-app/` in the website repo):
+
 ```bash
-cd map-app
 npm test
 ```
 
@@ -18,7 +19,6 @@ That runs every unit test once. `npx vitest` runs them in watch mode, re-running
 The database tests are separate, because they need the Neon `dev` branch (see [Database tests](#database-tests)):
 
 ```bash
-cd map-app
 npm run test:db
 ```
 
@@ -40,7 +40,7 @@ A unit test passing doesn't confirm an assumption about Neon: it only shows the 
 
 ## Unit tests
 
-They live next to the code they test (`dataApi.ts` → `dataApi.test.ts`) under `map-app/src/`. Vitest finds any `*.test.ts` file; the build leaves them out.
+They live next to the code they test (`dataApi.ts` → `dataApi.test.ts`) under `src/`. `npm test` runs every `*.test.ts` file there; the build leaves them out.
 
 | File | Covers |
 |---|---|
@@ -66,18 +66,18 @@ They live next to the code they test (`dataApi.ts` → `dataApi.test.ts`) under 
 
 ## Database tests
 
-They live in `map-app/db/tests/`, next to the migrations, and run against the Neon **`dev`** branch, made from the main branch so it has the real schema and Neon Auth's tables. `npm test` doesn't run them; `npm run test:db` does, using `map-app/vitest.db.config.ts`.
+They live in `db/tests/`, next to the migrations, and run against the Neon **`dev`** branch, made from the main branch so it has the real schema and Neon Auth's tables. `npm test` doesn't run them; `npm run test:db` does, using `vitest.db.config.ts`.
 
 ### Setting up
 
 1. In the Neon console, create a branch called `dev` from the main branch.
-2. Copy its **direct** connection string (not the pooled one) into `map-app/.env.test`, which git ignores:
+2. Copy its **direct** connection string (not the pooled one) into `.env.test`, which git ignores:
 
    ```
    DEV_DATABASE_URL=postgresql://...
    ```
 
-   It's deliberately not called `DATABASE_URL`, so the production connection string can't be picked up by accident. Without it, `npm run test:db` stops with an error rather than skipping, so a passing run always means every test ran against the branch. Keep exactly one copy, in `map-app/`, where git ignores it.
+   It's deliberately not called `DATABASE_URL`, so the production connection string can't be picked up by accident. Without it, `npm run test:db` stops with an error rather than skipping, so a passing run always means every test ran against the branch. Keep exactly one copy, in the app's root folder, where git ignores it.
 3. Run the probe first: `npm run test:db -- probe`.
 4. New migrations reach `dev` when `maps` is pushed: the migrations workflow applies them to `dev` (the `DEV_DATABASE_URL` GitHub secret) and only ever touches production from `main`. Run the tests after that workflow has finished.
 
@@ -115,7 +115,7 @@ Test pins and photos go in a patch of sea off West Africa (`TEST_BOX` in `db.ts`
 - **Known problems are marked `it.fails`,** with names starting `KNOWN PROBLEM`. They pass while the problem exists and fail once it's fixed, so a fix can't go unnoticed. (None at the moment.)
 - **One test commits data:** two uploads at once need two real connections. It uses its own organisation and deletes everything it made, even if it fails.
 - **Fixtures fill in Neon Auth's columns.** `insertRow()` reads which columns a table requires and fills any the test doesn't set, so the fixtures only name the columns the app relies on.
-- **Type-check them** with `npx tsc -p db/tests` from `map-app/`. They sit inside `map-app/`, so they use its packages like any other file.
+- **Type-check them** with `npx tsc -p db/tests`. They sit inside the app, so they use its packages like any other file.
 
 ---
 

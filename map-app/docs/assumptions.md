@@ -21,16 +21,16 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 - [x] [ ] **Data API trusts Neon Auth tokens**, so a signed-in request runs as `authenticated` with `auth.user_id()` set to the user's ID.
 - [x] [ ] **Neon Auth is enabled with the organization plugin** before the first migration run. Migration `002` reads its tables, and Postgres checks they exist when it creates the functions.
 - [x] [ ] **`https://earthlingslearning.co.uk` is in Neon Auth's trusted domains.**
-- [ ] [ ] **Cross-site sign-in works.** The auth server is on a Neon domain and the site is on earthlingslearning.co.uk, so the session cookie has to work across the two (`credentials: 'include'` in [auth.ts](map-app/src/auth.ts)). Check this in Safari as well, which blocks cross-site cookies by default.
+- [ ] [ ] **Cross-site sign-in works.** The auth server is on a Neon domain and the site is on earthlingslearning.co.uk, so the session cookie has to work across the two (`credentials: 'include'` in [auth.ts](../src/auth.ts)). Check this in Safari as well, which blocks cross-site cookies by default.
 
-## Auth tables (`map-app/db/migrations/002_org_helpers.sql`)
+## Auth tables (`db/migrations/002_org_helpers.sql`)
 
 - [x] [ ] Memberships are in **`neon_auth.member`**, with columns **`"organizationId"`**, **`"userId"`** and **`"role"`**. Confirmed: migration `002` applied.
 - [x] [ ] Organisations are in **`neon_auth.organization`**, with columns **`id`** and **`name`**. Confirmed: migration `002` applied.
 - [x] [ ] IDs are compared as text (`::text`). Confirmed: Neon Auth's `organization.id`, `member."organizationId"` and `member."userId"` are `uuid`, with `id` defaulting to `gen_random_uuid()`. Storing `pins.created_by` / `organisation_id` as uuid would be tidier; it's optional, so consider it in a later migration.
 - [x] [D] **Roles** are stored as the plugin's `owner`, `admin` and `member` strings in `neon_auth.member.role`. `my_managed_org_ids()` treats `owner` and `admin` as able to change any of the organisation's pins. (`organisations.test.ts`)
 
-## Auth client (`map-app/src/auth.ts`)
+## Auth client (`src/auth.ts`)
 
 - [x] [ ] **The stock Better Auth client works against `VITE_AUTH_URL`**, using `better-auth/client` with the `organizationClient` and `jwtClient` plugins. If Neon requires its own SDK instead, only this file changes.
 - [x] [ ] **`client.token()` (jwt plugin) returns the token the Data API accepts** as `Authorization: Bearer …`. Confirmed: the token comes from `/token`. An early "no token" error came from pins loading before the session was restored; `getAccessToken()` now waits for the first session check.
@@ -43,7 +43,7 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 - [ ] [ ] **Neon's built-in email** has acceptable sending limits and sender address for the test run, or an SMTP provider is needed sooner.
 - [ ] [ ] **`client.organization.list()` returns the user's organisations** with `id` and `name`.
 
-## Organisations and invites (`map-app/src/auth.ts`, `OrganisationsDialog.tsx`, `AcceptInviteDialog.tsx`)
+## Organisations and invites (`src/auth.ts`, `OrganisationsDialog.tsx`, `AcceptInviteDialog.tsx`)
 
 - [x] [ ] **You can create an organisation outside the app and be its owner**, through the Neon Auth console if it has one, or another route. There's no create form in the app yet.
 - [ ] [ ] **The organisation plugin's client methods exist with these names and shapes:** `getFullOrganization` (returning `members[].user.name/email` and `invitations[]`), `inviteMember`, `cancelInvitation`, `getInvitation`, `acceptInvitation`, `rejectInvitation`, `updateMemberRole`, `removeMember` and `leave`.
@@ -60,7 +60,7 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 - [x] [ ] **The copied invite message keeps its line breaks** when pasted into WhatsApp and into an email.
 - [x] [ ] **The invite message appears right after "Create invite link"**. It waits for the pending invites list to reload so it can show the expiry date; if the new invite isn't in that list, no message shows.
 
-## Data API client (`map-app/src/pinsApi.ts`)
+## Data API client (`src/pinsApi.ts`)
 
 - [ ] [U] **`VITE_DATA_API_URL` is the full base URL Neon gives you** (including any path such as `/rest/v1`) with no trailing slash, so `/pins` and `/rpc/pins_in_bbox` can be appended directly. (`dataApi.test.ts`)
 - [ ] [U] **The PostgREST features the code uses are supported:** `Prefer: return=representation` and `?select=id` on writes. (`pinsApi.test.ts`)
@@ -72,19 +72,19 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 - [ ] [U] **Error bodies have PostgREST's shape** (`code`, `message`, `hint`), which is what the friendly error messages rely on. (`dataApi.test.ts`)
 - [ ] [U D] **An update or delete the user isn't allowed to make returns an empty list**, not an error. RLS hides the row, and the client turns the empty list into a "no permission" message. (`pinsApi.test.ts`, `imagesApi.test.ts`) The database side is confirmed: a refused update or delete changes 0 rows without an error. Still to check through the Data API. (`pins.test.ts`, `mapImages.test.ts`)
 
-## Map (`map-app/src/map.ts`, `map-app/src/layers.ts`)
+## Map (`src/map.ts`, `src/layers.ts`)
 
 - [ ] [U] **The Thunderforest Landscape URL and key parameter are correct**: `https://{s}.tile.thunderforest.com/landscape/{z}/{x}/{y}{r}.png?apikey=…`. Also check whether the key should be restricted to `earthlingslearning.co.uk` in the Thunderforest dashboard. (`layers.test.ts`)
 - [x] [ ] **The OpenStreetMap fallback is acceptable for development only.** OSM's tile policy doesn't allow heavy production use, so set `VITE_THUNDERFOREST_KEY` before going live.
 - [x] [ ] **Default view** (centre 50.4, -4.9, zoom 9, showing Cornwall) frames the county the way you want.
 - [ ] [ ] **Overlay layers are still to do.** Soil parent material/hydrogeology, rivers and MAGIC have empty panes reserved in `layers.ts`; each needs a WMS URL and layer name.
 
-## UI (`map-app/src/components/`)
+## UI (`src/components/`)
 
 - [ ] [ ] **The 8-character minimum password** in the sign-up form matches Neon Auth's own rule. If Neon's minimum is different, its error message will show instead.
-- [x] [ ] **The private-property advice wording** in the add-pin form ([PinForm.tsx](map-app/src/components/PinForm.tsx)) says what you want.
-- [x] [ ] **Pin popups size correctly.** React renders popup content into Leaflet's popup after Leaflet has sized it, so [MapView.tsx](map-app/src/components/MapView.tsx) calls `popup.update()` once the content is there. Check that popups aren't narrow or clipped on first open.
-- [x] [ ] **An open pin popup stays open** when the map pans to fit it, which triggers a reload. Markers are now kept by pin ID ([map.ts](map-app/src/map.ts)), so a reload shouldn't close it.
+- [x] [ ] **The private-property advice wording** in the add-pin form ([PinForm.tsx](../src/components/PinForm.tsx)) says what you want.
+- [x] [ ] **Pin popups size correctly.** React renders popup content into Leaflet's popup after Leaflet has sized it, so [MapView.tsx](../src/components/MapView.tsx) calls `popup.update()` once the content is there. Check that popups aren't narrow or clipped on first open.
+- [x] [ ] **An open pin popup stays open** when the map pans to fit it, which triggers a reload. Markers are now kept by pin ID ([map.ts](../src/map.ts)), so a reload shouldn't close it.
 - [x] [ ] **`<dialog>` support** covers the browsers your users have. All current browsers support it.
 
 ## Database behaviour
@@ -95,7 +95,7 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 - [ ] [ ] **Creator emails are visible to anyone who can see the pin** (decided 2026-11-14). Revisit before inviting people outside the project.
 - [x] [D] **Policy checks in `(select …)` run once per query**, not once per row. You can confirm with `EXPLAIN` on a `pins_in_bbox` call: the plan should show an InitPlan. Confirmed: the plan shows an InitPlan. (`pins.test.ts`)
 
-## Aerial photos (`map-app/db/migrations/008_map_images.sql`, `map-app/src/imagesApi.ts`)
+## Aerial photos (`db/migrations/008_map_images.sql`, `src/imagesApi.ts`)
 
 Phase 1 of [photos.md](photos.md) was tested with a temporary upload page, now removed. Phase 2 added the real upload form: **Organisations → (an organisation) → Aerial photos**, shown to owners and admins.
 
@@ -109,15 +109,15 @@ Phase 1 of [photos.md](photos.md) was tested with a temporary upload page, now r
 - [x] [ ] **Upload and download times** are acceptable: 4.7 s up and 3.2 s down for the 3.89 MB photo. Phase 2's compression aims for 3 MB or less, so real uploads will be quicker.
 - [ ] [U D] **The 10-per-organisation limit** gives the friendly "already has the most photos" message (hint `photo_limit`) on the 11th upload, and holds when two uploads happen at once (an advisory lock serialises them). The database side is confirmed: the 11th upload fails with hint `photo_limit`, including two uploads at once. Still to check that the Data API passes the hint through. (`mapImages.test.ts`)
 - [x] [D] **Only owners and admins can upload.** The Aerial photos section is hidden from ordinary members, so this only matters if the database rule is wrong. To check the rule itself, a member would need to call `upload_map_image` directly (e.g. from the browser console); it should fail with a permission error. Confirmed: members, outsiders and signed-out visitors are all refused by the database. (`mapImages.test.ts`)
-- [ ] [ ] **Safari's `canvas.toBlob('image/jpeg')`** produces a JPEG at the requested quality ([imageCompress.ts](map-app/src/imageCompress.ts)). If it doesn't, the form says the browser "couldn't save the photo as a JPEG" rather than uploading the wrong thing.
+- [ ] [ ] **Safari's `canvas.toBlob('image/jpeg')`** produces a JPEG at the requested quality ([imageCompress.ts](../src/imageCompress.ts)). If it doesn't, the form says the browser "couldn't save the photo as a JPEG" rather than uploading the wrong thing.
 - [x] [ ] **Photos come out the right way up.** `createImageBitmap(file, { imageOrientation: 'from-image' })` follows the camera's orientation data. Check with a phone photo taken in portrait.
 - [ ] [ ] **Large drone photos compress on the devices admins use.** A 48-megapixel photo needs a few hundred MB of memory while being read. Fine on a computer; a phone may fail with "too large for this device to process".
 - [ ] [ ] **Compression lands where photos.md expects:** a typical drone photo comes out at 4000px and 1–3 MB. The form shows the before and after size.
 - [ ] [ ] **Location data is removed.** Re-saving through a canvas drops EXIF, including GPS. Check by downloading an uploaded photo and looking at its properties (in Windows: right-click → Properties → Details): there should be no GPS section.
 - [ ] [ ] **HEIC photos** (iPhone default) get a readable "save it as a JPEG" message in Chrome and Firefox, which can't read them. Safari can, so they should just work there.
-- [x] [ ] **The test page is removed** (`map-app/photo-test.html`, `map-app/src/photoTest.tsx`).
+- [x] [ ] **The test page is removed** (`photo-test.html`, `src/photoTest.tsx`).
 
-## Lining up photos (`map-app/src/components/AlignPhotoDialog.tsx`, `georef.ts`, `AerialImageLayer.ts`)
+## Lining up photos (`src/components/AlignPhotoDialog.tsx`, `georef.ts`, `AerialImageLayer.ts`)
 
 Phases 3 and 4 of [photos.md](photos.md). Open it from **Organisations → (an organisation) → Aerial photos → Line up**, or upload a photo, which goes straight there.
 
@@ -133,7 +133,7 @@ Phases 3 and 4 of [photos.md](photos.md). Open it from **Organisations → (an o
 - [ ] [ ] **Landscape is enough to align against.** If matching the photo to the drawn map is too hard in practice, consider an aerial imagery toggle on the alignment map (Esri World Imagery is the usual free one; check its terms first).
 - [ ] [ ] **Development zoom limit**: without a Thunderforest key the alignment map falls back to OpenStreetMap, which has no tiles past zoom 19, so zooming further shows a blank map. Thunderforest goes to 22.
 
-## Aerial photos on the map (`map-app/src/map.ts`, phase 5)
+## Aerial photos on the map (`src/map.ts`, phase 5)
 
 - [ ] [ ] **The switch appears only for organisation members**: signed out, or signed in without an organisation, there's no "Aerial photos" control.
 - [ ] [ ] **Photos appear from zoom 14** with the switch on, and the control says "Zoom in to see photos" further out.
@@ -144,7 +144,7 @@ Phases 3 and 4 of [photos.md](photos.md). Open it from **Organisations → (an o
 - [ ] [ ] **Re-aligning or deleting** a photo in the Organisations dialog updates the map without a reload.
 - [ ] [ ] **Zoom 14 is the right threshold.** Lower it in `map.ts` (`AERIAL_MIN_ZOOM`) if people want photos visible further out; each photo in view is downloaded once per visit.
 
-## Database tests (`map-app/db/tests/`)
+## Database tests (`db/tests/`)
 
 The probe (`npm run test:db -- probe`) checks these; every other database test relies on them. Items elsewhere in this file get a `[D]` once their database test has passed on the `dev` branch.
 
@@ -161,18 +161,18 @@ The probe (`npm run test:db -- probe`) checks these; every other database test r
 
 - [x] [ ] **GitHub repository variables** `VITE_DATA_API_URL`, `VITE_AUTH_URL` and `VITE_THUNDERFOREST_KEY` are set (as variables, not secrets).
 - [x] [ ] **GitHub secret** `DATABASE_URL` is set for the migrations workflow.
-- [x] [ ] **`psql` is available on `ubuntu-latest`** for [map-app/db/migrate.sh](map-app/db/migrate.sh). It's normally pre-installed.
-- [ ] [ ] **The FTP upload excludes** `map-app/` (which now holds `db/`) and the markdown docs, and uploads the built `map/` folder.
+- [x] [ ] **`psql` is available on `ubuntu-latest`** for [db/migrate.sh](../db/migrate.sh). It's normally pre-installed.
+- [ ] [ ] **The FTP upload excludes** `map-app/` (which now holds `db/` and these docs), and uploads the built `map/` folder.
 - [ ] [ ] **The logo shows on the live map.** The app no longer bundles `Logo.png`; the deploy sets `VITE_LOGO_URL=/assets/images/Logo.png`, which assumes the site's `assets/` folder is uploaded to `/public_html/assets/`. In `npm run dev` there's no logo unless `.env.local` sets `VITE_LOGO_URL` (see `.env.example`).
 - [ ] [ ] **The site name shows on the live map** in the header, the browser tab (`Survey Map - Earthlings Learning`) and copied invite messages. The deploy sets `VITE_SITE_NAME`; `vite.config.ts` fills the page title and description from it at build time.
 - [x] [ ] **Node 22 builds cleanly.** Locally you're on Node 20.12, which only gives engine warnings for some of `better-auth`'s dependencies.
 
 ## Going public
 
-- [ ] [ ] **Remove `<meta name="robots" content="noindex">`** from [map-app/index.html](map-app/index.html) when the map should appear in search results. Add `/map/` to `sitemap.xml` and the site nav at the same time.
+- [ ] [ ] **Remove `<meta name="robots" content="noindex">`** from [index.html](../index.html) when the map should appear in search results. Add `/map/` to `sitemap.xml` and the site nav at the same time.
 
 ## Placeholders to replace
 
 - [ ] [ ] **Survey fields:** `title` and `notes` stand in for the real ones.
-- [ ] [ ] **Rate limit:** 30 pins per user per hour ([004](map-app/db/migrations/004_pins_rate_limit.sql)).
-- [ ] [ ] **Row cap:** `pins_in_bbox` returns at most 500 rows ([005](map-app/db/migrations/005_pins_in_bbox.sql)).
+- [ ] [ ] **Rate limit:** 30 pins per user per hour ([004](../db/migrations/004_pins_rate_limit.sql)).
+- [ ] [ ] **Row cap:** `pins_in_bbox` returns at most 500 rows ([005](../db/migrations/005_pins_in_bbox.sql)).

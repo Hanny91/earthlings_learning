@@ -50,8 +50,4 @@ jobs:
           **/.env*
           **/README.md
           map-app/**
-          project.md
-          assumptions.md
-          tests.md
-          photos.md
           .vscode/**

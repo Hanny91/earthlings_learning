@@ -2,8 +2,8 @@
 
 The shared survey map served at [earthlingslearning.co.uk/map/](https://earthlingslearning.co.uk/map/). Anyone can view public pins; signed-in users add pins, either on their own or for an organisation they belong to.
 
-- **Design and decisions:** [project.md](../project.md)
-- **Things to check once Neon is running:** [assumptions.md](../assumptions.md)
+- **Design and decisions:** [docs/project.md](docs/project.md)
+- **Things to check once Neon is running:** [docs/assumptions.md](docs/assumptions.md)
 
 ---
 
@@ -32,6 +32,7 @@ map-app/
     migrations/      Numbered .sql files, applied in order
     migrate.sh       Applies pending migrations
     tests/           Database tests (npm run test:db)
+  docs/              Design (project.md), checks (assumptions.md), tests.md, photos.md
 ```
 
 ---
@@ -82,7 +83,7 @@ The order matters, because the migrations depend on the first two steps.
 3. **Make the Data API trust Neon Auth tokens** (its JWKS URL is filled in automatically). Under *Show advanced*, set **Anonymous role** to `anonymous`, or logged-out visitors get "missing authentication credentials", and set **CORS allowed origins** to the site and `http://localhost:5173`.
 4. **Add `https://earthlingslearning.co.uk`** to Neon Auth's trusted domains, and `http://localhost:5173` while developing.
 5. **Run the migrations** (see below).
-6. **Work through [assumptions.md](../assumptions.md).**
+6. **Work through [docs/assumptions.md](docs/assumptions.md).**
 
 ---
 
@@ -105,7 +106,7 @@ Migrations are plain SQL files in `db/migrations/`, named `NNN_description.sql`,
 
 ## Deploying
 
-Pushing to `main` runs *Deploy to GoDaddy*. It builds the map into `map/`, then uploads the site by FTP. `map-app/` (which includes `db/`) and the markdown docs are left out of the upload.
+Pushing to `main` runs *Deploy to GoDaddy*. It builds the map into `map/`, then uploads the site by FTP. `map-app/` (which includes `db/` and `docs/`) is left out of the upload.
 
 **GitHub settings** (Settings → Secrets and variables → Actions):
 
