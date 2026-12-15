@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // A stand-in for Better Auth's client. Each test sets the replies it needs.
 const fake = vi.hoisted(() => ({
+  $fetch: vi.fn(),
   getSession: vi.fn(),
   token: vi.fn(),
   signOut: vi.fn(),
@@ -25,6 +26,9 @@ function jwt(payload: object): string {
     btoa(JSON.stringify(part)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `${encode({ alg: 'EdDSA' })}.${encode(payload)}.signature`;
 }
+
+/** What /token/anonymous gives: a token with the anonymous role and no user. */
+const ANONYMOUS = jwt({ role: 'anonymous', exp: NOW / 1000 + 900 });
 
 // auth.ts keeps the session and caches in module state, so each test gets a fresh copy.
 async function freshAuth() {
@@ -59,14 +63,6 @@ describe('getAccessToken', () => {
 
     await auth.loadSession();
     await expect(pending).resolves.toMatch(/\.signature$/);
-  });
-
-  it('returns null when logged out, so requests run as anonymous', async () => {
-    fake.getSession.mockResolvedValue({ data: null });
-    const auth = await freshAuth();
-    await auth.loadSession();
-    await expect(auth.getAccessToken()).resolves.toBeNull();
-    expect(fake.token).not.toHaveBeenCalled();
   });
 
   it('reuses a token with an exp claim until 30 seconds before it expires', async () => {
@@ -111,14 +107,78 @@ describe('getAccessToken', () => {
     await expect(auth.getAccessToken()).rejects.toThrow(/couldn't get an access token/);
   });
 
-  it('forgets the cached token on sign-out', async () => {
+  it('forgets the user’s token on sign-out and switches to an anonymous one', async () => {
     const auth = await freshAuth();
     await auth.loadSession();
     fake.token.mockResolvedValue({ data: { token: jwt({ exp: NOW / 1000 + 900 }) }, error: null });
     await auth.getAccessToken();
     fake.signOut.mockResolvedValue({});
     await auth.signOut();
+    fake.$fetch.mockResolvedValue({ data: { token: ANONYMOUS }, error: null });
+    await expect(auth.getAccessToken()).resolves.toBe(ANONYMOUS);
+  });
+});
+
+describe('getAccessToken when signed out', () => {
+  async function signedOut() {
+    fake.getSession.mockResolvedValue({ data: null });
+    const auth = await freshAuth();
+    await auth.loadSession();
+    return auth;
+  }
+
+  it('asks Neon Auth for an anonymous token, since the Data API refuses requests without one', async () => {
+    const auth = await signedOut();
+    fake.$fetch.mockResolvedValue({ data: { token: ANONYMOUS, expires_at: NOW / 1000 + 900 }, error: null });
+    await expect(auth.getAccessToken()).resolves.toBe(ANONYMOUS);
+    expect(fake.$fetch).toHaveBeenCalledWith('/token/anonymous', { method: 'GET' });
+    expect(fake.token).not.toHaveBeenCalled();
+  });
+
+  it('reuses the anonymous token until 30 seconds before it expires', async () => {
+    const auth = await signedOut();
+    const second = jwt({ role: 'anonymous', exp: NOW / 1000 + 1800 });
+    fake.$fetch
+      .mockResolvedValueOnce({ data: { token: ANONYMOUS }, error: null })
+      .mockResolvedValueOnce({ data: { token: second }, error: null });
+
+    expect(await auth.getAccessToken()).toBe(ANONYMOUS);
+    vi.setSystemTime(NOW + 869_000); // 31 s before expiry
+    expect(await auth.getAccessToken()).toBe(ANONYMOUS);
+    vi.setSystemTime(NOW + 871_000); // 29 s before expiry
+    expect(await auth.getAccessToken()).toBe(second);
+    expect(fake.$fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('shares one request between requests made at the same moment', async () => {
+    const auth = await signedOut();
+    fake.$fetch.mockResolvedValue({ data: { token: ANONYMOUS }, error: null });
+    const tokens = await Promise.all([auth.getAccessToken(), auth.getAccessToken()]);
+    expect(tokens).toEqual([ANONYMOUS, ANONYMOUS]);
+    expect(fake.$fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['refuses', () => fake.$fetch.mockResolvedValueOnce({ data: null, error: { status: 404 } })],
+    ['can’t be reached', () => fake.$fetch.mockRejectedValueOnce(new TypeError('Failed to fetch'))],
+  ])('goes without a token when Neon Auth %s, and asks again next time', async (_, fail) => {
+    const auth = await signedOut();
+    fail();
     await expect(auth.getAccessToken()).resolves.toBeNull();
+    fake.$fetch.mockResolvedValueOnce({ data: { token: ANONYMOUS }, error: null });
+    await expect(auth.getAccessToken()).resolves.toBe(ANONYMOUS);
+  });
+
+  it('uses the user’s own token, not the anonymous one, once signed in', async () => {
+    const auth = await signedOut();
+    fake.$fetch.mockResolvedValue({ data: { token: ANONYMOUS }, error: null });
+    await auth.getAccessToken();
+    const userToken = jwt({ sub: USER.id, exp: NOW / 1000 + 900 });
+    fake.signIn.email.mockResolvedValue({ data: { user: USER }, error: null });
+    fake.getSession.mockResolvedValue({ data: { user: USER } });
+    fake.token.mockResolvedValue({ data: { token: userToken }, error: null });
+    await auth.signIn(USER.email, 'password');
+    await expect(auth.getAccessToken()).resolves.toBe(userToken);
   });
 });
 

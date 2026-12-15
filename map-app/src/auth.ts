@@ -17,6 +17,12 @@
 // (e.g. client.auth.signIn.email()), and the SDK fetches tokens itself,
 // including anonymous ones with { auth: { allowAnonymous: true } }.
 // https://neon.com/docs/reference/javascript-sdk
+//
+// Signed-out visitors need a token too: the Data API rejects requests without
+// one (401), even for public pins. Neon Auth's GET /token/anonymous gives a
+// token whose role is "anonymous", which is what the SDK's allowAnonymous
+// fetches (getJWTToken in packages/auth/src/core/adapter-core.ts of
+// github.com/neondatabase/neon-js).
 
 import { createAuthClient } from 'better-auth/client';
 import { emailOTPClient, jwtClient, organizationClient } from 'better-auth/client/plugins';
@@ -89,6 +95,10 @@ const client = createAuthClient({
 
 let currentUser: AuthUser | null = null;
 let cachedToken: { value: string; expiresAt: number } | null = null;
+// Kept apart from cachedToken and not cleared on sign-in or out: it says
+// nothing about who the visitor is.
+let cachedAnonymousToken: { value: string; expiresAt: number } | null = null;
+let anonymousTokenRequest: Promise<string | null> | null = null;
 // Several parts of the page ask for the user's organisations (the map, the
 // Organisations dialog), so one request is shared until sign-in or membership
 // changes. Memberships changed from another browser show after a reload.
@@ -294,15 +304,16 @@ export async function leaveOrganisation(organisationId: string): Promise<void> {
 }
 
 /**
- * A JWT for the Data API's Authorization header, or null when logged out.
+ * A JWT for the Data API's Authorization header: the user's when signed in,
+ * otherwise an anonymous one (or null if Neon Auth won't give one).
  * Waits for the page's first session check, then caches the token until
- * shortly before it expires. The token comes from the jwt plugin's /token
- * endpoint (confirmed with Neon Auth).
+ * shortly before it expires. The user's token comes from the jwt plugin's
+ * /token endpoint (confirmed with Neon Auth).
  */
 export async function getAccessToken(): Promise<string | null> {
   // SDK: not needed; the client adds the token to every query itself.
   await sessionChecked;
-  if (!currentUser) return null;
+  if (!currentUser) return getAnonymousToken();
   if (cachedToken && cachedToken.expiresAt - 30_000 > Date.now()) {
     return cachedToken.value;
   }
@@ -315,6 +326,34 @@ export async function getAccessToken(): Promise<string | null> {
   }
   cachedToken = { value: token, expiresAt: tokenExpiry(token) };
   return token;
+}
+
+/**
+ * A token for signed-out visitors, so the Data API runs their requests as the
+ * "anonymous" role. Requests made at the same moment share one fetch. If it
+ * fails, requests go out without a token and are refused, as before.
+ */
+async function getAnonymousToken(): Promise<string | null> {
+  if (cachedAnonymousToken && cachedAnonymousToken.expiresAt - 30_000 > Date.now()) {
+    return cachedAnonymousToken.value;
+  }
+  anonymousTokenRequest ??= fetchAnonymousToken().finally(() => {
+    anonymousTokenRequest = null;
+  });
+  return anonymousTokenRequest;
+}
+
+async function fetchAnonymousToken(): Promise<string | null> {
+  // Responds with { token, expires_at }, per the SDK's anonymous-token plugin.
+  const { data, error } = await client
+    .$fetch<{ token: string }>('/token/anonymous', { method: 'GET' })
+    .catch((networkError: unknown) => ({ data: null, error: networkError }));
+  if (error || !data?.token) {
+    console.warn('Auth /token/anonymous request failed:', error ?? data);
+    return null;
+  }
+  cachedAnonymousToken = { value: data.token, expiresAt: tokenExpiry(data.token) };
+  return data.token;
 }
 
 // Reads the exp claim without verifying; the Data API does the verification.
