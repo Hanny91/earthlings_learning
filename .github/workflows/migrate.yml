@@ -29,6 +29,10 @@ jobs:
         # Only main may use the production database; every other branch gets dev.
         TARGET: ${{ github.ref_name == 'main' && 'production' || 'dev' }}
         DATABASE_URL: ${{ github.ref_name == 'main' && secrets.DATABASE_URL || secrets.DEV_DATABASE_URL }}
+        # With sslmode=verify-full, psql checks Neon's certificate against this
+        # file; the runner has no ~/.postgresql/root.crt, so use Ubuntu's CA list.
+        # https://neon.com/docs/connect/connect-securely
+        PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
       run: |
         echo "Migrating the $TARGET database"
         bash db/migrate.sh
