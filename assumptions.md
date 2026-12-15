@@ -164,7 +164,6 @@ The probe (`npm run test:db -- probe`) checks these; every other database test r
 - [x] [ ] **`psql` is available on `ubuntu-latest`** for [map-app/db/migrate.sh](map-app/db/migrate.sh). It's normally pre-installed.
 - [ ] [ ] **The FTP upload excludes** `map-app/` (which now holds `db/`) and the markdown docs, and uploads the built `map/` folder.
 - [ ] [ ] **The logo shows on the live map.** The app no longer bundles `Logo.png`; the deploy sets `VITE_LOGO_URL=/assets/images/Logo.png`, which assumes the site's `assets/` folder is uploaded to `/public_html/assets/`. In `npm run dev` there's no logo unless `.env.local` sets `VITE_LOGO_URL` (see `.env.example`).
-- [ ] [ ] **Moving `db/` into `map-app/` didn't re-run migrations.** `migrate.sh` records file names, not paths, so the next run on `dev` should say `0 migration(s) applied`.
 - [x] [ ] **Node 22 builds cleanly.** Locally you're on Node 20.12, which only gives engine warnings for some of `better-auth`'s dependencies.
 
 ## Going public
