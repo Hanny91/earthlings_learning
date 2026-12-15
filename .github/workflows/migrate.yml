@@ -2,9 +2,9 @@ name: Apply database migrations
 
 on:
   push:
-    # maps is included while the survey map is built there; the "Run workflow"
-    # button only appears once this file is on master. Remove maps after merging.
-    branches: [ master, maps ]
+    # main migrates production; maps migrates the Neon "dev" branch, so a
+    # migration is tried there before it reaches production.
+    branches: [ main, maps ]
     paths:
       - 'db/migrations/**'
       - 'db/migrate.sh'
@@ -26,5 +26,9 @@ jobs:
 
     - name: Apply pending migrations
       env:
-        DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      run: bash db/migrate.sh
+        # Only main may use the production database; every other branch gets dev.
+        TARGET: ${{ github.ref_name == 'main' && 'production' || 'dev' }}
+        DATABASE_URL: ${{ github.ref_name == 'main' && secrets.DATABASE_URL || secrets.DEV_DATABASE_URL }}
+      run: |
+        echo "Migrating the $TARGET database"
+        bash db/migrate.sh

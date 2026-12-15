@@ -29,7 +29,7 @@ npm run test:db
 | Layer | Checks | Tool | Status |
 |---|---|---|---|
 | **Unit** | The app's own logic, with Neon faked: what it sends and how it reads replies | Vitest | Done |
-| **Database** | Security rules, triggers and limits in Postgres | Vitest + `pg`, against the Neon `dev` branch | Done: all pass on `dev`, 3 of them as known problems |
+| **Database** | Security rules, triggers and limits in Postgres | Vitest + `pg`, against the Neon `dev` branch | Done |
 | **Live API** | That Neon's Data API and Auth behave the way the app assumes | Vitest, real HTTP, against the `dev` branch | Planned |
 | **E2E** | UI flows in a real browser | Playwright: Chromium, WebKit, phone size | Planned |
 | **Manual** | Decisions, console settings, real devices | You | Ongoing, in assumptions.md |
@@ -79,6 +79,7 @@ They live in `db/tests/`, next to the migrations, and run against the Neon **`de
 
    It's deliberately not called `DATABASE_URL`, so the production connection string can't be picked up by accident. Without it, `npm run test:db` stops with an error rather than skipping, so a passing run always means every test ran against the branch. Keep exactly one copy, in `map-app/`, where git ignores it.
 3. Run the probe first: `npm run test:db -- probe`.
+4. New migrations reach `dev` when `maps` is pushed: the migrations workflow applies them to `dev` (the `DEV_DATABASE_URL` GitHub secret) and only ever touches production from `main`. Run the tests after that workflow has finished.
 
 ### The probe
 
@@ -110,8 +111,8 @@ Test pins and photos go in a patch of sea off West Africa (`TEST_BOX` in `db.ts`
 - **Nothing is left behind.** Each test runs in a transaction that's rolled back (`rolledBack()` in `db.ts`).
 - **Tests act as a caller** with `actAs(db, userId)`: the `authenticated` role with that ID, or `anonymous` for null. This is what the Data API does for each request.
 - **Errors are expected with `attempt()`**, which wraps a query in a savepoint so a refused statement doesn't abort the rest of the test.
-- **Connections are warmed up.** `connect()` calls `auth.user_id()` once before a test acts as a user, because the first call on a new connection loses the caller's ID inside SECURITY DEFINER helpers (see assumptions.md). `connectCold()` skips that, and is only used by the known-problem tests.
-- **Known problems are marked `it.fails`.** Their names start with `KNOWN PROBLEM`. They pass while the problem exists and fail once it's fixed, so a fix can't go unnoticed.
+- **Every test uses a brand-new connection,** as the Data API would. Before migration `012` this hid a real problem: the first ID lookup on a new connection lost the caller (see assumptions.md).
+- **Known problems are marked `it.fails`,** with names starting `KNOWN PROBLEM`. They pass while the problem exists and fail once it's fixed, so a fix can't go unnoticed. (None at the moment.)
 - **One test commits data:** two uploads at once need two real connections. It uses its own organisation and deletes everything it made, even if it fails.
 - **Fixtures fill in Neon Auth's columns.** `insertRow()` reads which columns a table requires and fills any the test doesn't set, so the fixtures only name the columns the app relies on.
 - **Type-check them** with `npx tsc -p ../db/tests` from `map-app/`. Their packages are `map-app`'s, which `db/tests/tsconfig.json` and the test config point at.

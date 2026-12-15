@@ -91,7 +91,7 @@ Migrations are plain SQL files in `db/migrations/`, named `NNN_description.sql`,
 
 **Running them:**
 
-- **From GitHub:** the *Apply database migrations* workflow runs on pushes to `master` that change `db/`. You can also start it by hand from the Actions tab (*Run workflow*), for example on the `maps` branch.
+- **From GitHub:** the *Apply database migrations* workflow runs on pushes that change `db/`: pushes to `main` migrate production, and pushes to `maps` migrate the Neon `dev` branch. You can also start it by hand from the Actions tab (*Run workflow*); the same rule applies.
 - **Locally**, with `psql` installed:
 
   ```bash
@@ -102,7 +102,7 @@ Migrations are plain SQL files in `db/migrations/`, named `NNN_description.sql`,
 
 ## Deploying
 
-Pushing to `master` runs *Deploy to GoDaddy*. It builds the map into `map/`, then uploads the site by FTP. `map-app/`, `db/` and the markdown docs are left out of the upload.
+Pushing to `main` runs *Deploy to GoDaddy*. It builds the map into `map/`, then uploads the site by FTP. `map-app/`, `db/` and the markdown docs are left out of the upload.
 
 **GitHub settings** (Settings → Secrets and variables → Actions):
 
@@ -133,6 +133,6 @@ During testing:
 ## Not built yet
 
 - Overlay layers: soil parent material/hydrogeology, rivers and Defra/MAGIC. Panes are reserved in `src/layers.ts`.
-- The "Map" link in the site's nav. It's waiting for the nav bar update on `master`.
+- The "Map" link in the site's nav. It's waiting for the nav bar update on `main`.
 - Real survey fields. `title` and `notes` are placeholders.
 - Creating organisations in the app, emailed invites (SMTP), moderation, and backups.
