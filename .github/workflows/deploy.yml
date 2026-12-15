@@ -30,6 +30,7 @@ jobs:
         VITE_THUNDERFOREST_KEY: ${{ vars.VITE_THUNDERFOREST_KEY }}
         # The logo stays in this repo's assets, which are uploaded with the site.
         VITE_LOGO_URL: /assets/images/Logo.png
+        VITE_SITE_NAME: Earthlings Learning
       run: |
         npm ci
         npm run build

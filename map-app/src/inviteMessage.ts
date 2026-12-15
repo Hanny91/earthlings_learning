@@ -1,4 +1,5 @@
 import { inviteLink, type OrgInvite } from './auth';
+import { config } from './config';
 import { ROLE_LABELS } from './roles';
 
 const messageDateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -14,7 +15,7 @@ function withArticle(word: string): string {
  */
 export function inviteMessage(organisationName: string, invite: OrgInvite): string {
   return [
-    `You’ve been invited to join ${organisationName} on the Earthlings Learning map as ${withArticle(ROLE_LABELS[invite.role].toLowerCase())}.`,
+    `You’ve been invited to join ${organisationName} on ${config.siteName ? `the ${config.siteName} map` : 'the survey map'} as ${withArticle(ROLE_LABELS[invite.role].toLowerCase())}.`,
     '',
     `1. Open this link: ${inviteLink(invite.id)}`,
     `2. Sign in, or create an account, using ${invite.email}. The invite only works with this email address.`,

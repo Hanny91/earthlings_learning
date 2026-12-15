@@ -57,8 +57,9 @@ Fill in `.env.local`:
 | `VITE_AUTH_URL` | The Neon Auth URL from the Neon console. |
 | `VITE_THUNDERFOREST_KEY` | Thunderforest API key. Leave empty to use OpenStreetMap tiles while developing. |
 | `VITE_LOGO_URL` | Address of the header logo. Leave empty for no logo. The Earthlings deploy sets `/assets/images/Logo.png`; the image itself is in the website repo, not here. |
+| `VITE_SITE_NAME` | The site the map belongs to, shown in the header, page title and invite message. Leave empty to leave it out. The Earthlings deploy sets `Earthlings Learning`. |
 
-All four are public: they end up in the browser bundle. **Never put `DATABASE_URL` in `.env.local`**, or in any `VITE_` variable.
+All five are public: they end up in the browser bundle. **Never put `DATABASE_URL` in `.env.local`**, or in any `VITE_` variable.
 
 Without the Neon values, the map and header load, but pins, sign-in and organisations won't work.
 

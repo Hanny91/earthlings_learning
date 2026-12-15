@@ -9,17 +9,19 @@ interface HeaderProps {
   onOrganisations: () => void;
 }
 
-/** Link back to the main site, title, and sign-in state. */
+/** Link back to the main site (when a logo or site name is set), title, and sign-in state. */
 export function Header({ onSignIn, onOrganisations }: HeaderProps) {
   const user = useAuth();
   const notice = useNotice();
 
   return (
     <header className="site-header">
-      <a className="site-header__home" href="/">
-        {config.logoUrl && <img src={config.logoUrl} alt="" className="site-header__logo" />}
-        <span>Earthlings Learning</span>
-      </a>
+      {(config.logoUrl || config.siteName) && (
+        <a className="site-header__home" href="/">
+          {config.logoUrl && <img src={config.logoUrl} alt="" className="site-header__logo" />}
+          {config.siteName && <span>{config.siteName}</span>}
+        </a>
+      )}
       <h1 className="site-header__title">Survey Map</h1>
       <div className="site-header__account">
         {user ? (

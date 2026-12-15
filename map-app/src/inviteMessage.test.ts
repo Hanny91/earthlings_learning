@@ -10,6 +10,20 @@ vi.mock('better-auth/client/plugins', () => ({
   emailOTPClient: () => ({}),
 }));
 
+// The site name comes from VITE_SITE_NAME; set it here so .env files can't change the result.
+const site = vi.hoisted(() => ({ name: 'Earthlings Learning' }));
+vi.mock('./config', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./config')>();
+  return {
+    config: {
+      ...actual.config,
+      get siteName() {
+        return site.name;
+      },
+    },
+  };
+});
+
 const invite: OrgInvite = {
   id: 'f3a1c2d4-0b6e-4c1a-9d2f-7e8b9a0c1d2e',
   email: 'jo.smith+rangers@example.test',
@@ -23,6 +37,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  site.name = 'Earthlings Learning';
 });
 
 /** The link exactly as an invitee would tap it: the rest of its line after "Open this link: ". */
@@ -61,5 +76,10 @@ describe('inviteMessage', () => {
     const message = inviteMessage(name, invite);
     expect(message).toContain(`invited to join ${name} on the Earthlings Learning map`);
     expect(message).toContain(`Choose “Join ${name}”`);
+  });
+
+  it('calls it the survey map when no site name is set', () => {
+    site.name = '';
+    expect(inviteMessage('Truro Rangers', invite)).toContain('invited to join Truro Rangers on the survey map as');
   });
 });
