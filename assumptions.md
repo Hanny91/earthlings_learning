@@ -5,7 +5,9 @@ Things the survey map code assumes but that couldn't be confirmed while building
 **Each item has two marks.** The first is ticked once the assumption is confirmed. The second shows which kind of automated test covers it, with the test files named at the end of the item:
 
 - `[U]` unit test: the app's side only, with Neon faked
-- `[D]` database test, `[A]` live API test, `[E]` e2e test: planned, see [tests.md](tests.md)
+- `[D]` database test: the real security rules and triggers on the Neon `dev` branch
+- `[A]` live API test, `[E]` e2e test: planned, see [tests.md](tests.md)
+- Several letters, such as `[U D]`, when more than one kind covers it
 - `[ ]` no automated test yet
 
 A test mark doesn't tick the first box: a unit test can pass while Neon behaves differently.
@@ -14,11 +16,11 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 
 ## Neon setup
 
-- [x] [ ] **Data API is enabled** on the database, so `auth.user_id()` and the `anonymous` / `authenticated` roles exist. `auth.user_id()` is confirmed, because migration `001` applied; the roles are confirmed once `003` applies.
-- [x] [ ] **The caller's ID reaches the security rules.** Confirmed: pins load signed in and out after `007`. The Data API roles can't use Neon's `auth` schema, and `006`'s grants were ignored ("no privileges were granted"). Migration `007` adds `app_private.current_user_id()`, a SECURITY DEFINER wrapper around `auth.user_id()`, and switches the column default, policies and `pins_in_bbox` to it. To check: pins load signed in and out, a new pin's popup shows Edit/Delete for its creator, and not for anyone else.
+- [x] [D] **Data API is enabled** on the database, so `auth.user_id()` and the `anonymous` / `authenticated` roles exist. `auth.user_id()` is confirmed, because migration `001` applied; the roles are confirmed once `003` applies. (`probe.test.ts`)
+- [x] [D] **The caller's ID reaches the security rules.** Confirmed: pins load signed in and out after `007`. The Data API roles can't use Neon's `auth` schema, and `006`'s grants were ignored ("no privileges were granted"). Migration `007` adds `app_private.current_user_id()`, a SECURITY DEFINER wrapper around `auth.user_id()`, and switches the column default, policies and `pins_in_bbox` to it. To check: pins load signed in and out, a new pin's popup shows Edit/Delete for its creator, and not for anyone else. (`probe.test.ts`, `pins.test.ts`)
 - [x] [ ] **Data API trusts Neon Auth tokens**, so a signed-in request runs as `authenticated` with `auth.user_id()` set to the user's ID.
 - [x] [ ] **Neon Auth is enabled with the organization plugin** before the first migration run. Migration `002` reads its tables, and Postgres checks they exist when it creates the functions.
-- [ ] [ ] **`https://earthlingslearning.co.uk` is in Neon Auth's trusted domains.**
+- [x] [ ] **`https://earthlingslearning.co.uk` is in Neon Auth's trusted domains.**
 - [ ] [ ] **Cross-site sign-in works.** The auth server is on a Neon domain and the site is on earthlingslearning.co.uk, so the session cookie has to work across the two (`credentials: 'include'` in [auth.ts](map-app/src/auth.ts)). Check this in Safari as well, which blocks cross-site cookies by default.
 
 ## Auth tables (`db/migrations/002_org_helpers.sql`)
@@ -26,7 +28,7 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 - [x] [ ] Memberships are in **`neon_auth.member`**, with columns **`"organizationId"`**, **`"userId"`** and **`"role"`**. Confirmed: migration `002` applied.
 - [x] [ ] Organisations are in **`neon_auth.organization`**, with columns **`id`** and **`name`**. Confirmed: migration `002` applied.
 - [x] [ ] IDs are compared as text (`::text`). Confirmed: Neon Auth's `organization.id`, `member."organizationId"` and `member."userId"` are `uuid`, with `id` defaulting to `gen_random_uuid()`. Storing `pins.created_by` / `organisation_id` as uuid would be tidier; it's optional, so consider it in a later migration.
-- [x] [ ] **Roles** are stored as the plugin's `owner`, `admin` and `member` strings in `neon_auth.member.role`. `my_managed_org_ids()` treats `owner` and `admin` as able to change any of the organisation's pins.
+- [x] [D] **Roles** are stored as the plugin's `owner`, `admin` and `member` strings in `neon_auth.member.role`. `my_managed_org_ids()` treats `owner` and `admin` as able to change any of the organisation's pins. (`organisations.test.ts`)
 
 ## Auth client (`map-app/src/auth.ts`)
 
@@ -48,7 +50,7 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 - [x] [ ] **`inviteMember` works with no email sending configured**: it creates the invite and returns its ID, rather than failing because there's no email sender set up.
 - [ ] [ ] **The server lets owners and admins** invite people, change roles and remove members, but not ordinary members.
 - [ ] [ ] **`getInvitation` only works for the signed-in invitee** whose email matches the invite. The accept screen relies on this and explains it when it fails.
-- [x] [ ] **Invite expiry is 30 days** (migration `010`, a trigger that overwrites Neon Auth's 48-hour default). Check that:
+- [x] [D] **Invite expiry is 30 days** (migration `010`, a trigger that overwrites Neon Auth's 48-hour default). Check that: The test also fails if Neon drops the trigger when it updates Neon Auth. (`organisations.test.ts`)
   - Invites live in `neon_auth.invitation` with camelCase `"expiresAt"` and `"status"` columns.
   - The migration role can create a trigger on that table. 006 found the owner can't grant on Neon's `auth` schema, so this may be refused too.
   - A new invite shows "expires" about 30 days out in the Organisations panel, and an invite older than 48 hours can still be accepted.
@@ -62,11 +64,11 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 
 - [ ] [U] **`VITE_DATA_API_URL` is the full base URL Neon gives you** (including any path such as `/rest/v1`) with no trailing slash, so `/pins` and `/rpc/pins_in_bbox` can be appended directly. (`dataApi.test.ts`)
 - [ ] [U] **The PostgREST features the code uses are supported:** `Prefer: return=representation` and `?select=id` on writes. (`pinsApi.test.ts`)
-- [ ] [ ] **Requests without an `Authorization` header run as `anonymous`**, so logged-out visitors can load public pins. **Failed on first test** ("missing authentication credentials: required authorization bearer token in JWT format") because the Data API's **Anonymous role** setting (under *Show advanced*) was empty. Set it to `anonymous`, then re-check while signed out. **Still failing (2026-11-14):** the setting is saved as `anonymous`, but a tokenless `curl` to `/rpc/pins_in_bbox` still returns `401 PGRST302`, so Neon isn't applying it. Signed-in users do see everyone's public pins. Left for now; ask Neon support if public viewing is needed (request ID `8c53bcfb-05ba-4505-9951-c8729193976e`).
+- [x] [D] **Requests without an `Authorization` header run as `anonymous`.** **Wrong, by design (found 2026-12-15).** Neon's Data API docs say the `anonymous` role is for requests whose token carries `"role": "anonymous"` (such as Neon Auth anonymous tokens) or has no role claim, and that requests with no token are rejected with 401. So the `401 PGRST302` seen since 2026-11-14 is expected, not a Neon bug, and the support ticket (`8c53bcfb-05ba-4505-9951-c8729193976e`) can be closed. Signed-out viewing needs the app to get an anonymous token first, or stays off. Neon's SDK does this with `allowAnonymous: true`, fetching a short-lived token from Neon Auth's `GET /token/anonymous` ([Data API access control](https://neon.com/docs/data-api/access-control)). Until then, public pins are only seen by signed-in users, which the add-pin form now says. The database side is right: acting as `anonymous`, public pins are visible and nothing else. (`pins.test.ts`)
 - [ ] [ ] **The Data API sends CORS headers** for `https://earthlingslearning.co.uk` (and `http://localhost:5173` for development). Set these in the Data API's *CORS allowed origins* (under *Show advanced*).
-- [ ] [U] **`geom` accepts EWKT text** (`SRID=4326;POINT(lng lat)`) in insert and update bodies. (`pinsApi.test.ts`)
+- [x] [U D] **`geom` accepts EWKT text** (`SRID=4326;POINT(lng lat)`) in insert and update bodies. (`pinsApi.test.ts`) Confirmed: inserts as `authenticated` with EWKT text work on the `dev` branch, and pins are added this way in the live app. (`pins.test.ts`)
 - [ ] [U] **Error bodies have PostgREST's shape** (`code`, `message`, `hint`), which is what the friendly error messages rely on. (`dataApi.test.ts`)
-- [ ] [U] **An update or delete the user isn't allowed to make returns an empty list**, not an error. RLS hides the row, and the client turns the empty list into a "no permission" message. (`pinsApi.test.ts`, `imagesApi.test.ts`)
+- [ ] [U D] **An update or delete the user isn't allowed to make returns an empty list**, not an error. RLS hides the row, and the client turns the empty list into a "no permission" message. (`pinsApi.test.ts`, `imagesApi.test.ts`) The database side is confirmed: a refused update or delete changes 0 rows without an error. Still to check through the Data API. (`pins.test.ts`, `mapImages.test.ts`)
 
 ## Map (`map-app/src/map.ts`, `map-app/src/layers.ts`)
 
@@ -85,11 +87,11 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 
 ## Database behaviour
 
-- [x] [ ] **Identity column inserts work** for the `authenticated` role, which has no separate sequence grant.
-- [ ] [U] **The rate-limit error reaches the client readably** (message "Rate limit reached…", hint `rate_limit`) through the Data API. (`dataApi.test.ts`)
-- [ ] [ ] **Pin creators show in popups** (migration `011`). `app_private.user_info()` reads `name` and `email` from `neon_auth."user"`, matched on `id`. Check that a pin's popup shows "By Name (email)", and note whether your own individual pins show your account or another one: they currently can't be edited because their `created_by` doesn't match your user ID. "By unknown user" means `created_by` matches no account at all, so the ID in the token isn't the user ID.
+- [x] [D] **Identity column inserts work** for the `authenticated` role, which has no separate sequence grant. (`pins.test.ts`)
+- [ ] [U D] **The rate-limit error reaches the client readably** (message "Rate limit reached…", hint `rate_limit`) through the Data API. (`dataApi.test.ts`) The database side is confirmed: the 31st pin in an hour fails with code `P0001`, hint `rate_limit`. Still to check that the Data API passes the hint through. (`pins.test.ts`)
+- [ ] [D] **Pin creators show in popups** (migration `011`). `app_private.user_info()` reads `name` and `email` from `neon_auth."user"`, matched on `id`. Check that a pin's popup shows "By Name (email)", and note whether your own individual pins show your account or another one: they currently can't be edited because their `created_by` doesn't match your user ID. "By unknown user" means `created_by` matches no account at all, so the ID in the token isn't the user ID. The database side is confirmed: `pins_in_bbox` returns the creator's name and email, and nulls for an unknown creator. (`pins.test.ts`)
 - [ ] [ ] **Creator emails are visible to anyone who can see the pin** (decided 2026-11-14). Revisit before inviting people outside the project.
-- [ ] [ ] **Policy checks in `(select …)` run once per query**, not once per row. You can confirm with `EXPLAIN` on a `pins_in_bbox` call: the plan should show an InitPlan.
+- [x] [D] **Policy checks in `(select …)` run once per query**, not once per row. You can confirm with `EXPLAIN` on a `pins_in_bbox` call: the plan should show an InitPlan. Confirmed: the plan shows an InitPlan. (`pins.test.ts`)
 
 ## Aerial photos (`db/migrations/008_map_images.sql`, `map-app/src/imagesApi.ts`)
 
@@ -100,11 +102,11 @@ Phase 1 of [photos.md](photos.md) was tested with a temporary upload page, now r
 - [x] [ ] **Base64 downloads work.** Confirmed after `009`: the 0.67 MB test photo came back the same size and the thumbnail showed, so the upload was intact too.
 - [x] [ ] **The Data API honours `Cache-Control`** from `set_config('response.headers', ...)`. Confirmed on `map_image_file`; `map_image_base64` sets the same header.
 - [ ] [ ] **The browser reuses the cached download** on a later page load (the Network tab shows "(disk cache)" for `map_image_base64`). It may not, because the request carries a login token; that only costs a re-download per visit.
-- [ ] [ ] **A missing photo returns 404.** `map_image_base64` raises `P0002`, which PostgREST turns into a 404.
+- [ ] [D] **A missing photo returns 404.** `map_image_base64` raises `P0002`, which PostgREST turns into a 404. The database side is confirmed: `P0002` for a missing or hidden photo. Still to check the Data API's 404. (`mapImages.test.ts`)
 - [x] [ ] **`notify pgrst, 'reload schema'` does nothing on Neon.** After `009`, the new function gave `PGRST202` ("Could not find the function … in the schema cache") until the schema was refreshed in the Neon console. After every migration that adds or changes tables or functions, refresh the schema on the Data API page.
 - [x] [ ] **Upload and download times** are acceptable: 4.7 s up and 3.2 s down for the 3.89 MB photo. Phase 2's compression aims for 3 MB or less, so real uploads will be quicker.
-- [ ] [ ] **The 10-per-organisation limit** gives the friendly "already has the most photos" message (hint `photo_limit`) on the 11th upload, and holds when two uploads happen at once (an advisory lock serialises them).
-- [ ] [ ] **Only owners and admins can upload.** The Aerial photos section is hidden from ordinary members, so this only matters if the database rule is wrong. To check the rule itself, a member would need to call `upload_map_image` directly (e.g. from the browser console); it should fail with a permission error.
+- [ ] [U D] **The 10-per-organisation limit** gives the friendly "already has the most photos" message (hint `photo_limit`) on the 11th upload, and holds when two uploads happen at once (an advisory lock serialises them). The database side is confirmed: the 11th upload fails with hint `photo_limit`, including two uploads at once. Still to check that the Data API passes the hint through. (`mapImages.test.ts`)
+- [x] [D] **Only owners and admins can upload.** The Aerial photos section is hidden from ordinary members, so this only matters if the database rule is wrong. To check the rule itself, a member would need to call `upload_map_image` directly (e.g. from the browser console); it should fail with a permission error. Confirmed: members, outsiders and signed-out visitors are all refused by the database. (`mapImages.test.ts`)
 - [ ] [ ] **Safari's `canvas.toBlob('image/jpeg')`** produces a JPEG at the requested quality ([imageCompress.ts](map-app/src/imageCompress.ts)). If it doesn't, the form says the browser "couldn't save the photo as a JPEG" rather than uploading the wrong thing.
 - [x] [ ] **Photos come out the right way up.** `createImageBitmap(file, { imageOrientation: 'from-image' })` follows the camera's orientation data. Check with a phone photo taken in portrait.
 - [ ] [ ] **Large drone photos compress on the devices admins use.** A 48-megapixel photo needs a few hundred MB of memory while being read. Fine on a computer; a phone may fail with "too large for this device to process".
@@ -117,8 +119,8 @@ Phase 1 of [photos.md](photos.md) was tested with a temporary upload page, now r
 
 Phases 3 and 4 of [photos.md](photos.md). Open it from **Organisations → (an organisation) → Aerial photos → Line up**, or upload a photo, which goes straight there.
 
-- [x] [ ] **Saving an alignment works through the Data API**: `PATCH /map_images` with `control_points` and `corners` succeeds for owners and admins, and the photo then shows **Re-align** instead of **Line up**.
-- [x] [ ] **The database accepts the corners the app sends** and builds the footprint (`map_images_before_write` in `008`). A refusal shows "The points don't agree with each other".
+- [x] [D] **Saving an alignment works through the Data API**: `PATCH /map_images` with `control_points` and `corners` succeeds for owners and admins, and the photo then shows **Re-align** instead of **Line up**. (`mapImages.test.ts`)
+- [x] [D] **The database accepts the corners the app sends** and builds the footprint (`map_images_before_write` in `008`). A refusal shows "The points don't agree with each other". (`mapImages.test.ts`)
 - [x] [ ] **Re-align starts from the saved points**, with the map on the photo's position.
 - [x] [ ] **The preview lines up with the map** at every zoom level and doesn't drift when panning. It hides during the zoom animation and reappears in place, which is expected.
 - [x] [ ] **Angled photos bend correctly.** With 6 or more points on an angled photo, the status says "fitted as an angled photo" and the preview's far edge is wider than its near edge.
@@ -135,10 +137,23 @@ Phases 3 and 4 of [photos.md](photos.md). Open it from **Organisations → (an o
 - [ ] [ ] **Photos appear from zoom 14** with the switch on, and the control says "Zoom in to see photos" further out.
 - [x] [ ] **Photos sit under the pins** (the `aerial` pane at z 220) and clicks on the map through a photo still add pins.
 - [ ] [ ] **The organisation list is fetched once per visit** and shared by the map and the Organisations dialog. After joining or leaving through the app it refreshes; an organisation created or joined from another browser or the Neon console only shows after a reload.
-- [ ] [ ] **Members see their own organisation's photos only.** A member of a different organisation sees none of them, even when zoomed in on the same spot.
+- [x] [D] **Members see their own organisation's photos only.** A member of a different organisation sees none of them, even when zoomed in on the same spot.
 - [ ] [ ] **The switch and opacity are remembered** after a reload on the same device.
 - [ ] [ ] **Re-aligning or deleting** a photo in the Organisations dialog updates the map without a reload.
 - [ ] [ ] **Zoom 14 is the right threshold.** Lower it in `map.ts` (`AERIAL_MIN_ZOOM`) if people want photos visible further out; each photo in view is downloaded once per visit.
+
+## Database tests (`db/tests/`)
+
+The probe (`npm run test:db -- probe`) checks these; every other database test relies on them. Items elsewhere in this file get a `[D]` once their database test has passed on the `dev` branch.
+
+- [x] [D] **The owner role can switch to `anonymous` and `authenticated`** with `set local role`, so tests can act as the Data API does. (`probe.test.ts`)
+- [x] [D] **`auth.user_id()` reads the caller's ID from `request.jwt.claims`** (its `sub`), as PostgREST sets it. If it doesn't, the probe prints how it does work; the fallback is a stand-in for the caller's ID on the `dev` branch only, which would test a modified copy of the security code. Confirmed: it does, so no stand-in was needed. (`probe.test.ts`)
+- [x] [D] **The owner role can add rows to `neon_auth`'s `user`, `organization`, `member` and `invitation` tables.** 010's update to `invitation` suggests it can. The tests fill any required columns they don't name, so Better Auth's exact columns don't matter. (`probe.test.ts`)
+- [x] [D] **The caller's ID survives the first call on a new connection.** **It doesn't (found 2026-12-15).** On a brand-new connection, the first `auth.user_id()` inside a SECURITY DEFINER function returns null, as developers report in [neon#12988](https://github.com/neondatabase/neon/issues/12988) and [neon#12985](https://github.com/neondatabase/neon/issues/12985). Every helper in `app_private` is SECURITY DEFINER, so the first lookup on each new connection sees no caller. Later lookups on the same connection work. (`pins.test.ts`, marked as a known problem)
+  - **Not yet known:** whether the live Data API hits this, or loads the library before running the query. If it hits it, signed-in users would sometimes look signed out: pins missing, no Edit buttons, photos refused. The live API tests can check.
+  - **Possible fix (not made):** a migration that has the helpers read the caller's ID from `request.jwt.claims` directly, where `auth.user_id()` reads it from anyway when no JWK is configured ([pg_session_jwt](https://neon.com/docs/extensions/pg_session_jwt)).
+  - **In the tests:** `connect()` in `db/tests/db.ts` calls `auth.user_id()` once first so other tests aren't affected. When the problem is fixed, the known-problem tests start failing as a reminder to remove that warm-up.
+- [ ] [ ] **The `dev` branch has its own compute**, so database tests don't slow the live site. Branches on the free plan normally do.
 
 ## Build and deploy
 
