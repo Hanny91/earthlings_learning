@@ -1,9 +1,15 @@
 // Shared request handling for the Neon Data API. pinsApi.ts and imagesApi.ts
 // build on this; nothing else should call the Data API directly.
 //
-// ASSUMPTION (verify once the Data API is set up): it is PostgREST-compatible,
-// with tables at {VITE_DATA_API_URL}/<table> and functions at /rpc/<name>, and
-// requests without an Authorization header run as the "anonymous" role.
+// SDK equivalent: @neon/neon-js's createClient() does this job (builds the
+// request, adds the token, returns { data, error }). "SDK:" comments in
+// pinsApi.ts and imagesApi.ts show each call that way, in the supabase-js
+// style the SDK follows (not each checked against Neon's docs):
+// https://neon.com/docs/reference/javascript-sdk
+//
+// The Data API is PostgREST-compatible, with tables at {VITE_DATA_API_URL}/<table>
+// and functions at /rpc/<name>. Requests with no token are rejected with 401,
+// even for public data (see assumptions.md).
 
 import { getAccessToken } from './auth';
 import { config } from './config';

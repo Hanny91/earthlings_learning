@@ -12,6 +12,11 @@
 //
 // ASSUMPTION (verify): Neon's "Verification code" option is Better Auth's
 // email-OTP plugin, so emailOTPClient's verifyEmail and sendVerificationOtp work.
+//
+// SDK equivalent: with @neon/neon-js, client.auth is this Better Auth client
+// (e.g. client.auth.signIn.email()), and the SDK fetches tokens itself,
+// including anonymous ones with { auth: { allowAnonymous: true } }.
+// https://neon.com/docs/reference/javascript-sdk
 
 import { createAuthClient } from 'better-auth/client';
 import { emailOTPClient, jwtClient, organizationClient } from 'better-auth/client/plugins';
@@ -295,6 +300,7 @@ export async function leaveOrganisation(organisationId: string): Promise<void> {
  * endpoint (confirmed with Neon Auth).
  */
 export async function getAccessToken(): Promise<string | null> {
+  // SDK: not needed; the client adds the token to every query itself.
   await sessionChecked;
   if (!currentUser) return null;
   if (cachedToken && cachedToken.expiresAt - 30_000 > Date.now()) {
