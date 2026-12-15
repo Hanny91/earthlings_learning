@@ -23,7 +23,7 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 - [x] [ ] **`https://earthlingslearning.co.uk` is in Neon Auth's trusted domains.**
 - [ ] [ ] **Cross-site sign-in works.** The auth server is on a Neon domain and the site is on earthlingslearning.co.uk, so the session cookie has to work across the two (`credentials: 'include'` in [auth.ts](map-app/src/auth.ts)). Check this in Safari as well, which blocks cross-site cookies by default.
 
-## Auth tables (`db/migrations/002_org_helpers.sql`)
+## Auth tables (`map-app/db/migrations/002_org_helpers.sql`)
 
 - [x] [ ] Memberships are in **`neon_auth.member`**, with columns **`"organizationId"`**, **`"userId"`** and **`"role"`**. Confirmed: migration `002` applied.
 - [x] [ ] Organisations are in **`neon_auth.organization`**, with columns **`id`** and **`name`**. Confirmed: migration `002` applied.
@@ -95,7 +95,7 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 - [ ] [ ] **Creator emails are visible to anyone who can see the pin** (decided 2026-11-14). Revisit before inviting people outside the project.
 - [x] [D] **Policy checks in `(select …)` run once per query**, not once per row. You can confirm with `EXPLAIN` on a `pins_in_bbox` call: the plan should show an InitPlan. Confirmed: the plan shows an InitPlan. (`pins.test.ts`)
 
-## Aerial photos (`db/migrations/008_map_images.sql`, `map-app/src/imagesApi.ts`)
+## Aerial photos (`map-app/db/migrations/008_map_images.sql`, `map-app/src/imagesApi.ts`)
 
 Phase 1 of [photos.md](photos.md) was tested with a temporary upload page, now removed. Phase 2 added the real upload form: **Organisations → (an organisation) → Aerial photos**, shown to owners and admins.
 
@@ -144,7 +144,7 @@ Phases 3 and 4 of [photos.md](photos.md). Open it from **Organisations → (an o
 - [ ] [ ] **Re-aligning or deleting** a photo in the Organisations dialog updates the map without a reload.
 - [ ] [ ] **Zoom 14 is the right threshold.** Lower it in `map.ts` (`AERIAL_MIN_ZOOM`) if people want photos visible further out; each photo in view is downloaded once per visit.
 
-## Database tests (`db/tests/`)
+## Database tests (`map-app/db/tests/`)
 
 The probe (`npm run test:db -- probe`) checks these; every other database test relies on them. Items elsewhere in this file get a `[D]` once their database test has passed on the `dev` branch.
 
@@ -161,9 +161,10 @@ The probe (`npm run test:db -- probe`) checks these; every other database test r
 
 - [x] [ ] **GitHub repository variables** `VITE_DATA_API_URL`, `VITE_AUTH_URL` and `VITE_THUNDERFOREST_KEY` are set (as variables, not secrets).
 - [x] [ ] **GitHub secret** `DATABASE_URL` is set for the migrations workflow.
-- [x] [ ] **`psql` is available on `ubuntu-latest`** for [db/migrate.sh](db/migrate.sh). It's normally pre-installed.
-- [ ] [ ] **The FTP upload excludes** `map-app/`, `db/` and the markdown docs, and uploads the built `map/` folder.
-- [ ] [ ] **The dev server still loads the app with the narrowed allow list** (`server.fs.allow: ['.', '../assets/images']` in [vite.config.ts](map-app/vite.config.ts)). Vite should resolve both entries from `map-app/`. If the page or Leaflet's CSS returns 403 in `npm run dev`, that resolution is the cause.
+- [x] [ ] **`psql` is available on `ubuntu-latest`** for [map-app/db/migrate.sh](map-app/db/migrate.sh). It's normally pre-installed.
+- [ ] [ ] **The FTP upload excludes** `map-app/` (which now holds `db/`) and the markdown docs, and uploads the built `map/` folder.
+- [ ] [ ] **The logo shows on the live map.** The app no longer bundles `Logo.png`; the deploy sets `VITE_LOGO_URL=/assets/images/Logo.png`, which assumes the site's `assets/` folder is uploaded to `/public_html/assets/`. In `npm run dev` there's no logo unless `.env.local` sets `VITE_LOGO_URL` (see `.env.example`).
+- [ ] [ ] **Moving `db/` into `map-app/` didn't re-run migrations.** `migrate.sh` records file names, not paths, so the next run on `dev` should say `0 migration(s) applied`.
 - [x] [ ] **Node 22 builds cleanly.** Locally you're on Node 20.12, which only gives engine warnings for some of `better-auth`'s dependencies.
 
 ## Going public
@@ -173,5 +174,5 @@ The probe (`npm run test:db -- probe`) checks these; every other database test r
 ## Placeholders to replace
 
 - [ ] [ ] **Survey fields:** `title` and `notes` stand in for the real ones.
-- [ ] [ ] **Rate limit:** 30 pins per user per hour ([004](db/migrations/004_pins_rate_limit.sql)).
-- [ ] [ ] **Row cap:** `pins_in_bbox` returns at most 500 rows ([005](db/migrations/005_pins_in_bbox.sql)).
+- [ ] [ ] **Rate limit:** 30 pins per user per hour ([004](map-app/db/migrations/004_pins_rate_limit.sql)).
+- [ ] [ ] **Row cap:** `pins_in_bbox` returns at most 500 rows ([005](map-app/db/migrations/005_pins_in_bbox.sql)).

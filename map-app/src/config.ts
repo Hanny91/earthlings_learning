@@ -4,4 +4,6 @@ export const config = {
   authUrl: import.meta.env.VITE_AUTH_URL ?? '',
   // Public by nature: it appears in every tile request.
   thunderforestKey: import.meta.env.VITE_THUNDERFOREST_KEY ?? '',
+  // Header logo's address. Empty means no logo; the Earthlings site's build sets it.
+  logoUrl: import.meta.env.VITE_LOGO_URL ?? '',
 };

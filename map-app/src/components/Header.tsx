@@ -1,7 +1,5 @@
-// Imported from the main site's assets so Vite bundles it: this works in
-// `npm run dev` (where the site's /assets/ isn't served) and in the build.
-import logoUrl from '../../../assets/images/Logo.png';
 import { signOut } from '../auth';
+import { config } from '../config';
 import { errorMessage } from '../errors';
 import { useAuth } from '../hooks/useAuth';
 import { useNotice } from './Notices';
@@ -19,7 +17,7 @@ export function Header({ onSignIn, onOrganisations }: HeaderProps) {
   return (
     <header className="site-header">
       <a className="site-header__home" href="/">
-        <img src={logoUrl} alt="" className="site-header__logo" />
+        {config.logoUrl && <img src={config.logoUrl} alt="" className="site-header__logo" />}
         <span>Earthlings Learning</span>
       </a>
       <h1 className="site-header__title">Survey Map</h1>

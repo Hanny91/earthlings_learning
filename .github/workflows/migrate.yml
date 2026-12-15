@@ -6,8 +6,8 @@ on:
     # migration is tried there before it reaches production.
     branches: [ main, maps ]
     paths:
-      - 'db/migrations/**'
-      - 'db/migrate.sh'
+      - 'map-app/db/migrations/**'
+      - 'map-app/db/migrate.sh'
       - '.github/workflows/migrate.yml'
   workflow_dispatch:    # allows manual runs from the Actions tab
 
@@ -35,4 +35,4 @@ jobs:
         PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
       run: |
         echo "Migrating the $TARGET database"
-        bash db/migrate.sh
+        bash map-app/db/migrate.sh

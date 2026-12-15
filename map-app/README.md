@@ -11,7 +11,7 @@ The shared survey map served at [earthlingslearning.co.uk/map/](https://earthlin
 
 | Part | Where | Notes |
 |---|---|---|
-| Frontend | `map-app/` | Vite + TypeScript + React, with Leaflet for the map. Builds into `../map/`. |
+| Frontend | `src/` | Vite + TypeScript + React, with Leaflet for the map. Builds into `../map/`. |
 | Database | Neon Postgres + PostGIS | Schema and security rules in `db/migrations/`. |
 | Auth | Neon Auth with the organization plugin | Wrapped by `src/auth.ts`. |
 | Data access | Neon Data API | Wrapped by `src/pinsApi.ts`. Row-level security in Postgres decides who sees and changes what. |
@@ -28,9 +28,10 @@ map-app/
     config.ts        The VITE_ values shipped to the browser
     hooks/           useAuth, useOrganisations
     components/      React UI (App, MapView, dialogs, header)
-db/
-  migrations/        Numbered .sql files, applied in order
-  migrate.sh         Applies pending migrations
+  db/
+    migrations/      Numbered .sql files, applied in order
+    migrate.sh       Applies pending migrations
+    tests/           Database tests (npm run test:db)
 ```
 
 ---
@@ -55,8 +56,9 @@ Fill in `.env.local`:
 | `VITE_DATA_API_URL` | The Data API's base URL from the Neon console, with no trailing slash. |
 | `VITE_AUTH_URL` | The Neon Auth URL from the Neon console. |
 | `VITE_THUNDERFOREST_KEY` | Thunderforest API key. Leave empty to use OpenStreetMap tiles while developing. |
+| `VITE_LOGO_URL` | Address of the header logo. Leave empty for no logo. The Earthlings deploy sets `/assets/images/Logo.png`; the image itself is in the website repo, not here. |
 
-All three are public: they end up in the browser bundle. **Never put `DATABASE_URL` in `.env.local`**, or in any `VITE_` variable.
+All four are public: they end up in the browser bundle. **Never put `DATABASE_URL` in `.env.local`**, or in any `VITE_` variable.
 
 Without the Neon values, the map and header load, but pins, sign-in and organisations won't work.
 
@@ -91,8 +93,8 @@ Migrations are plain SQL files in `db/migrations/`, named `NNN_description.sql`,
 
 **Running them:**
 
-- **From GitHub:** the *Apply database migrations* workflow runs on pushes that change `db/`: pushes to `main` migrate production, and pushes to `maps` migrate the Neon `dev` branch. You can also start it by hand from the Actions tab (*Run workflow*); the same rule applies.
-- **Locally**, with `psql` installed:
+- **From GitHub:** the *Apply database migrations* workflow runs on pushes that change `map-app/db/`: pushes to `main` migrate production, and pushes to `maps` migrate the Neon `dev` branch. You can also start it by hand from the Actions tab (*Run workflow*); the same rule applies.
+- **Locally**, from `map-app/`, with `psql` installed:
 
   ```bash
   DATABASE_URL='postgres://…' bash db/migrate.sh
@@ -102,7 +104,7 @@ Migrations are plain SQL files in `db/migrations/`, named `NNN_description.sql`,
 
 ## Deploying
 
-Pushing to `main` runs *Deploy to GoDaddy*. It builds the map into `map/`, then uploads the site by FTP. `map-app/`, `db/` and the markdown docs are left out of the upload.
+Pushing to `main` runs *Deploy to GoDaddy*. It builds the map into `map/`, then uploads the site by FTP. `map-app/` (which includes `db/`) and the markdown docs are left out of the upload.
 
 **GitHub settings** (Settings → Secrets and variables → Actions):
 

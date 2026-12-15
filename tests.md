@@ -66,7 +66,7 @@ They live next to the code they test (`dataApi.ts` → `dataApi.test.ts`) under 
 
 ## Database tests
 
-They live in `db/tests/`, next to the migrations, and run against the Neon **`dev`** branch, made from the main branch so it has the real schema and Neon Auth's tables. `npm test` doesn't run them; `npm run test:db` does, using `map-app/vitest.db.config.ts`.
+They live in `map-app/db/tests/`, next to the migrations, and run against the Neon **`dev`** branch, made from the main branch so it has the real schema and Neon Auth's tables. `npm test` doesn't run them; `npm run test:db` does, using `map-app/vitest.db.config.ts`.
 
 ### Setting up
 
@@ -115,7 +115,7 @@ Test pins and photos go in a patch of sea off West Africa (`TEST_BOX` in `db.ts`
 - **Known problems are marked `it.fails`,** with names starting `KNOWN PROBLEM`. They pass while the problem exists and fail once it's fixed, so a fix can't go unnoticed. (None at the moment.)
 - **One test commits data:** two uploads at once need two real connections. It uses its own organisation and deletes everything it made, even if it fails.
 - **Fixtures fill in Neon Auth's columns.** `insertRow()` reads which columns a table requires and fills any the test doesn't set, so the fixtures only name the columns the app relies on.
-- **Type-check them** with `npx tsc -p ../db/tests` from `map-app/`. Their packages are `map-app`'s, which `db/tests/tsconfig.json` and the test config point at.
+- **Type-check them** with `npx tsc -p db/tests` from `map-app/`. They sit inside `map-app/`, so they use its packages like any other file.
 
 ---
 

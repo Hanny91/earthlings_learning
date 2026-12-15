@@ -1,15 +1,9 @@
 {
-  // Type-checks the database tests: cd map-app && npx tsc -p ../db/tests
-  // Their packages are map-app's, so types and modules are looked up there.
-  "extends": "../../map-app/tsconfig.json",
+  // Type-checks the database tests: npx tsc -p db/tests (from map-app/).
+  // They sit inside map-app, so its node_modules are found as usual.
+  "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "types": ["node"],
-    "typeRoots": ["../../map-app/node_modules/@types"],
-    "baseUrl": ".",
-    "paths": {
-      "pg": ["../../map-app/node_modules/@types/pg"],
-      "vitest": ["../../map-app/node_modules/vitest"]
-    }
+    "types": ["node"]
   },
   "include": ["."]
 }
