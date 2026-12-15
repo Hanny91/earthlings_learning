@@ -11,23 +11,11 @@ const url = process.env.DEV_DATABASE_URL;
 export type Db = pg.Client;
 
 /**
- * A connection that has already called auth.user_id() once, as the owner, so
- * Neon's pg_session_jwt library is loaded before any test acts as a user.
- *
- * Without this, the first lookup on a new connection, if it happens inside a
- * SECURITY DEFINER helper (all of app_private's are), loses the caller's ID
- * (see neon#12988 and "the caller's ID on a fresh connection" in
- * pins.test.ts). Warming up keeps that known problem out of every other test,
- * so they check the security rules themselves.
+ * A brand-new connection with nothing loaded, as the Data API's would be.
+ * (Before migration 012 this had to call auth.user_id() first; see
+ * "the caller's ID on a fresh connection" in pins.test.ts.)
  */
 export async function connect(): Promise<Db> {
-  const client = await connectCold();
-  await client.query('select auth.user_id()');
-  return client;
-}
-
-/** A brand-new connection with nothing loaded, as the Data API's would be. */
-export async function connectCold(): Promise<Db> {
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   return client;

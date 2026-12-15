@@ -11,7 +11,6 @@ import {
   addUser,
   attempt,
   connect,
-  connectCold,
   IN_TEST_BOX,
   type Db,
   type Team,
@@ -244,38 +243,42 @@ describe('pins', () => {
   });
 });
 
-// KNOWN PROBLEM (found 2026-12-15, see assumptions.md): on a brand-new
-// connection, the first auth.user_id() call loses the caller's ID if it happens
-// inside a SECURITY DEFINER function, and every helper in app_private is one
-// (github.com/neondatabase/neon/issues/12988). These tests are marked `fails`:
-// they pass while the problem exists, and fail once it's fixed (by Neon, or by
-// a migration of ours), as a reminder to remove the warm-up in db.ts's connect()
-// and turn them back into ordinary tests.
+// On a brand-new connection, the first auth.user_id() call used to lose the
+// caller's ID when it happened inside a SECURITY DEFINER function, as every
+// helper in app_private is (found 2026-12-15; github.com/neondatabase/neon/issues/12988).
+// Migration 012 reads the ID from request.jwt.claims instead. Each test here
+// uses its own new connection, so its lookup really is the first.
 const LOOKUPS = [
   ['app_private.current_user_id()', (team: Team) => team.owner],
   ['app_private.my_org_ids()', (team: Team) => [team.orgId]],
   ['app_private.my_managed_org_ids()', (team: Team) => [team.orgId]],
 ] as const;
 
-async function firstLookup(fresh: Db, call: string, expected: (team: Team) => unknown) {
-  try {
-    await fresh.query('begin');
-    const team = await addTeam(fresh);
-    await actAs(fresh, team.owner);
-    const { rows } = await fresh.query(`select ${call} as result`);
-    expect(rows[0].result).toEqual(expected(team));
-  } finally {
-    await fresh.query('rollback').catch(() => {});
-    await fresh.end();
-  }
-}
-
 describe('the caller’s ID on a fresh connection', () => {
-  it.fails.each(LOOKUPS)('KNOWN PROBLEM: %s loses the caller on a cold connection’s first call', async (call, expected) => {
-    await firstLookup(await connectCold(), call, expected);
+  it.each(LOOKUPS)('%s sees the caller on the connection’s first lookup', async (call, expected) => {
+    const fresh = await connect();
+    try {
+      await fresh.query('begin');
+      const team = await addTeam(fresh);
+      await actAs(fresh, team.owner);
+      const { rows } = await fresh.query(`select ${call} as result`);
+      expect(rows[0].result).toEqual(expected(team));
+    } finally {
+      await fresh.query('rollback').catch(() => {});
+      await fresh.end();
+    }
   });
 
-  it.each(LOOKUPS)('%s sees the caller once auth.user_id() has been called first', async (call, expected) => {
-    await firstLookup(await connect(), call, expected);
+  it('gives no caller for a token without a sub, such as an anonymous one', async () => {
+    const fresh = await connect();
+    try {
+      await fresh.query('begin');
+      await actAs(fresh, null);
+      const { rows } = await fresh.query('select app_private.current_user_id() as id, app_private.my_org_ids() as orgs');
+      expect(rows[0]).toEqual({ id: null, orgs: [] });
+    } finally {
+      await fresh.query('rollback').catch(() => {});
+      await fresh.end();
+    }
   });
 });
