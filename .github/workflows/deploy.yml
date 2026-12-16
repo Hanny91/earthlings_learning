@@ -41,7 +41,6 @@ jobs:
         server: ${{ secrets.FTP_HOST }}
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
-        protocol: ftps
         local-dir: ./          # Change to ./dist/ or ./build/ if you have a build step
         server-dir: /public_html/
         exclude: |
