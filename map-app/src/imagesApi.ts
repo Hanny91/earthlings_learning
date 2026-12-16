@@ -41,6 +41,7 @@ interface MapImageSummaryRow {
 
 /** An organisation's photos, aligned or not, newest upload first. Members only. */
 export async function listOrganisationImages(organisationId: string): Promise<MapImageSummary[]> {
+  // SDK: client.from('map_images').select('id,title,…').eq('organisation_id', id).order('created_at', { ascending: false })
   const params = new URLSearchParams({
     organisation_id: `eq.${organisationId}`,
     select: 'id,title,captured_on,byte_size,width,height,corners,created_at',
@@ -61,6 +62,7 @@ export async function listOrganisationImages(organisationId: string): Promise<Ma
 
 /** Uploads a photo for an organisation the user manages and returns its ID. */
 export async function uploadMapImage(upload: MapImageUpload): Promise<number> {
+  // SDK: client.rpc('upload_map_image', { org_id, title, captured_on, image_base64, width, height })
   return request<number>('POST', '/rpc/upload_map_image', {
     body: {
       org_id: upload.organisationId,
@@ -99,6 +101,7 @@ export interface ImageAlignment {
 
 /** What the alignment screen needs to start: the photo's size and any saved points. */
 export async function getImageAlignment(id: number): Promise<ImageAlignment> {
+  // SDK: client.from('map_images').select('width,height,control_points,corners').eq('id', id)
   const rows = await request<{ width: number; height: number; control_points: ControlPoint[] | null; corners: Corners | null }[]>(
     'GET',
     `/map_images?id=eq.${id}&select=width,height,control_points,corners`,
@@ -110,6 +113,7 @@ export async function getImageAlignment(id: number): Promise<ImageAlignment> {
 
 /** Saves a photo's alignment. The database works out its footprint from the corners. */
 export async function saveAlignment(id: number, controlPoints: ControlPoint[], corners: Corners): Promise<void> {
+  // SDK: client.from('map_images').update({ control_points, corners }).eq('id', id).select('id')
   let rows: { id: number }[];
   try {
     rows = await request<{ id: number }[]>('PATCH', `/map_images?id=eq.${id}&select=id`, {
@@ -166,6 +170,7 @@ interface MapImageInViewRow {
 
 /** Aligned photos inside the box that the viewer may see (members of their organisations only). */
 export async function mapImagesInBbox(bbox: Bbox, signal?: AbortSignal): Promise<MapImageInView[]> {
+  // SDK: client.rpc('map_images_in_bbox', { min_lng, min_lat, max_lng, max_lat }).abortSignal(signal)
   const rows = await request<MapImageInViewRow[]>('POST', '/rpc/map_images_in_bbox', {
     body: { min_lng: bbox.minLng, min_lat: bbox.minLat, max_lng: bbox.maxLng, max_lat: bbox.maxLat },
     signal,
@@ -184,6 +189,7 @@ export async function mapImagesInBbox(bbox: Bbox, signal?: AbortSignal): Promise
 
 /** Deletes a photo. Fails if it doesn't exist or the user may not delete it. */
 export async function deleteMapImage(id: number): Promise<void> {
+  // SDK: client.from('map_images').delete().eq('id', id).select('id')
   const rows = await request<{ id: number }[]>('DELETE', `/map_images?id=eq.${id}&select=id`, {
     returnRows: true,
   });
@@ -207,6 +213,7 @@ const imageUrls = new Map<number, Promise<string>>();
 export function getImageUrl(id: number): Promise<string> {
   let url = imageUrls.get(id);
   if (!url) {
+    // SDK: client.rpc('map_image_base64', { image_id: id }, { get: true }) (GET, so the browser can cache it)
     url = request<string>('GET', `/rpc/map_image_base64?image_id=${id}`)
       .then(fromBase64)
       .then((blob) => URL.createObjectURL(blob));

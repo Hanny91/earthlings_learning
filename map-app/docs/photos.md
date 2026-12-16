@@ -48,7 +48,7 @@ The aim is "clearly better than satellite", not every leaf: about 10–20 cm per
 
 **Test before building anything else.** Upload real compressed photos of about 1, 2 and 4 MB, then download them again. Neon doesn't publish a maximum request size. If larger uploads are rejected, the fallback is splitting uploads into pieces in a `map_image_chunks` table. That's more work for the upload, but the rest of this plan stays the same.
 
-## Phase 2: Compression in the browser (`map-app/src/imageCompress.ts`)
+## Phase 2: Compression in the browser (`src/imageCompress.ts`)
 
 - Decode with `createImageBitmap(file, { imageOrientation: 'from-image' })` so photos come out the right way up.
 - Shrink to at most **4000px on the longest side** (also under iPhone canvas limits) and save as **JPEG at quality 0.82**.
@@ -58,7 +58,7 @@ The aim is "clearly better than satellite", not every leaf: about 10–20 cm per
 - Show the before and after size ("18.4 MB → 2.1 MB") before uploading.
 - **Upload form, brought forward from phase 5:** an "Aerial photos" section on an organisation's page in the Organisations dialog, for owners and admins. It has a file picker, title (started from the file name), optional date taken, the before/after size with a preview, and a list of the organisation's photos with Delete and how many of the 10 are used. Re-align buttons come with phase 4.
 
-## Phase 3: API module (`map-app/src/imagesApi.ts`)
+## Phase 3: API module (`src/imagesApi.ts`)
 
 - The only file that touches image storage, as `pinsApi.ts` is for pins. Request and error handling are shared through `dataApi.ts`.
 - `getImageUrl(id)` downloads the image with the login token (an `<img src>` can't send one), turns the base64 back into a JPEG and then into a temporary browser link, and keeps it in memory so panning the map doesn't re-download it. Moving to R2 later only changes this function.
@@ -67,7 +67,7 @@ The aim is "clearly better than satellite", not every leaf: about 10–20 cm per
 - `mapImagesInBbox(bbox)` lists the aligned photos in view, for phase 5.
 - Shared types: a control point `{px, py, lng, lat}` and a corner `{lng, lat}`.
 
-## Phase 4: Alignment screen (`AlignPhotoDialog.tsx`, `map-app/src/georef.ts`)
+## Phase 4: Alignment screen (`AlignPhotoDialog.tsx`, `src/georef.ts`)
 
 **Decisions:** align against the Landscape map only for now (an aerial imagery toggle can come later if aligning proves hard); the fit is chosen automatically; the maths gets Vitest tests; uploading a photo goes straight to aligning it.
 

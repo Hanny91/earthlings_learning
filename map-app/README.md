@@ -2,8 +2,8 @@
 
 The shared survey map served at [earthlingslearning.co.uk/map/](https://earthlingslearning.co.uk/map/). Anyone can view public pins; signed-in users add pins, either on their own or for an organisation they belong to.
 
-- **Design and decisions:** [project.md](../project.md)
-- **Things to check once Neon is running:** [assumptions.md](../assumptions.md)
+- **Design and decisions:** [docs/project.md](docs/project.md)
+- **Things to check once Neon is running:** [docs/assumptions.md](docs/assumptions.md)
 
 ---
 
@@ -11,7 +11,7 @@ The shared survey map served at [earthlingslearning.co.uk/map/](https://earthlin
 
 | Part | Where | Notes |
 |---|---|---|
-| Frontend | `map-app/` | Vite + TypeScript + React, with Leaflet for the map. Builds into `../map/`. |
+| Frontend | `src/` | Vite + TypeScript + React, with Leaflet for the map. Builds into `../map/`. |
 | Database | Neon Postgres + PostGIS | Schema and security rules in `db/migrations/`. |
 | Auth | Neon Auth with the organization plugin | Wrapped by `src/auth.ts`. |
 | Data access | Neon Data API | Wrapped by `src/pinsApi.ts`. Row-level security in Postgres decides who sees and changes what. |
@@ -28,9 +28,11 @@ map-app/
     config.ts        The VITE_ values shipped to the browser
     hooks/           useAuth, useOrganisations
     components/      React UI (App, MapView, dialogs, header)
-db/
-  migrations/        Numbered .sql files, applied in order
-  migrate.sh         Applies pending migrations
+  db/
+    migrations/      Numbered .sql files, applied in order
+    migrate.sh       Applies pending migrations
+    tests/           Database tests (npm run test:db)
+  docs/              Design (project.md), checks (assumptions.md), tests.md, photos.md
 ```
 
 ---
@@ -55,8 +57,10 @@ Fill in `.env.local`:
 | `VITE_DATA_API_URL` | The Data API's base URL from the Neon console, with no trailing slash. |
 | `VITE_AUTH_URL` | The Neon Auth URL from the Neon console. |
 | `VITE_THUNDERFOREST_KEY` | Thunderforest API key. Leave empty to use OpenStreetMap tiles while developing. |
+| `VITE_LOGO_URL` | Address of the header logo. Leave empty for no logo. The Earthlings deploy sets `/assets/images/Logo.png`; the image itself is in the website repo, not here. |
+| `VITE_SITE_NAME` | The site the map belongs to, shown in the header, page title and invite message. Leave empty to leave it out. The Earthlings deploy sets `Earthlings Learning`. |
 
-All three are public: they end up in the browser bundle. **Never put `DATABASE_URL` in `.env.local`**, or in any `VITE_` variable.
+All five are public: they end up in the browser bundle. **Never put `DATABASE_URL` in `.env.local`**, or in any `VITE_` variable.
 
 Without the Neon values, the map and header load, but pins, sign-in and organisations won't work.
 
@@ -79,7 +83,7 @@ The order matters, because the migrations depend on the first two steps.
 3. **Make the Data API trust Neon Auth tokens** (its JWKS URL is filled in automatically). Under *Show advanced*, set **Anonymous role** to `anonymous`, or logged-out visitors get "missing authentication credentials", and set **CORS allowed origins** to the site and `http://localhost:5173`.
 4. **Add `https://earthlingslearning.co.uk`** to Neon Auth's trusted domains, and `http://localhost:5173` while developing.
 5. **Run the migrations** (see below).
-6. **Work through [assumptions.md](../assumptions.md).**
+6. **Work through [docs/assumptions.md](docs/assumptions.md).**
 
 ---
 
@@ -91,8 +95,8 @@ Migrations are plain SQL files in `db/migrations/`, named `NNN_description.sql`,
 
 **Running them:**
 
-- **From GitHub:** the *Apply database migrations* workflow runs on pushes to `master` that change `db/`. You can also start it by hand from the Actions tab (*Run workflow*), for example on the `maps` branch.
-- **Locally**, with `psql` installed:
+- **From GitHub:** the *Apply database migrations* workflow runs on pushes that change `map-app/db/`: pushes to `main` migrate production, and pushes to `maps` migrate the Neon `dev` branch. You can also start it by hand from the Actions tab (*Run workflow*); the same rule applies.
+- **Locally**, from `map-app/`, with `psql` installed:
 
   ```bash
   DATABASE_URL='postgres://…' bash db/migrate.sh
@@ -102,7 +106,7 @@ Migrations are plain SQL files in `db/migrations/`, named `NNN_description.sql`,
 
 ## Deploying
 
-Pushing to `master` runs *Deploy to GoDaddy*. It builds the map into `map/`, then uploads the site by FTP. `map-app/`, `db/` and the markdown docs are left out of the upload.
+Pushing to `main` runs *Deploy to GoDaddy*. It builds the map into `map/`, then uploads the site by FTP. `map-app/` (which includes `db/` and `docs/`) is left out of the upload.
 
 **GitHub settings** (Settings → Secrets and variables → Actions):
 
@@ -133,6 +137,6 @@ During testing:
 ## Not built yet
 
 - Overlay layers: soil parent material/hydrogeology, rivers and Defra/MAGIC. Panes are reserved in `src/layers.ts`.
-- The "Map" link in the site's nav. It's waiting for the nav bar update on `master`.
+- The "Map" link in the site's nav. It's waiting for the nav bar update on `main`.
 - Real survey fields. `title` and `notes` are placeholders.
 - Creating organisations in the app, emailed invites (SMTP), moderation, and backups.

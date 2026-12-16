@@ -57,6 +57,7 @@ interface PinRow {
 
 /** Pins inside the box that the current viewer may see, newest first, capped by the database. */
 export async function pinsInBbox(bbox: Bbox, signal?: AbortSignal): Promise<Pin[]> {
+  // SDK: client.rpc('pins_in_bbox', { min_lng, min_lat, max_lng, max_lat }).abortSignal(signal)
   const rows = await request<PinRow[]>('POST', '/rpc/pins_in_bbox', {
     body: {
       min_lng: bbox.minLng,
@@ -71,6 +72,7 @@ export async function pinsInBbox(bbox: Bbox, signal?: AbortSignal): Promise<Pin[
 
 /** Adds a pin as the signed-in user and returns its ID. */
 export async function createPin(input: PinInput): Promise<number> {
+  // SDK: client.from('pins').insert(row).select('id')
   const rows = await request<{ id: number }[]>('POST', '/pins?select=id', {
     body: toRow(input),
     returnRows: true,
@@ -80,6 +82,7 @@ export async function createPin(input: PinInput): Promise<number> {
 
 /** Updates a pin. Fails if it doesn't exist or the user may not edit it. */
 export async function updatePin(id: number, input: PinInput): Promise<void> {
+  // SDK: client.from('pins').update(row).eq('id', id).select('id')
   const rows = await request<{ id: number }[]>('PATCH', `/pins?id=eq.${id}&select=id`, {
     body: toRow(input),
     returnRows: true,
@@ -89,6 +92,7 @@ export async function updatePin(id: number, input: PinInput): Promise<void> {
 
 /** Deletes a pin. Fails if it doesn't exist or the user may not delete it. */
 export async function deletePin(id: number): Promise<void> {
+  // SDK: client.from('pins').delete().eq('id', id).select('id')
   const rows = await request<{ id: number }[]>('DELETE', `/pins?id=eq.${id}&select=id`, {
     returnRows: true,
   });

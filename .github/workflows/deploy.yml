@@ -2,7 +2,7 @@ name: Deploy to GoDaddy
 
 on:
   push:
-    branches: [ master ]  # or master, depending on your default branch
+    branches: [ main ]
   workflow_dispatch:    # allows manual trigger
 
 jobs:
@@ -28,6 +28,9 @@ jobs:
         VITE_DATA_API_URL: ${{ vars.VITE_DATA_API_URL }}
         VITE_AUTH_URL: ${{ vars.VITE_AUTH_URL }}
         VITE_THUNDERFOREST_KEY: ${{ vars.VITE_THUNDERFOREST_KEY }}
+        # The logo stays in this repo's assets, which are uploaded with the site.
+        VITE_LOGO_URL: /assets/images/Logo.png
+        VITE_SITE_NAME: Earthlings Learning
       run: |
         npm ci
         npm run build
@@ -47,7 +50,4 @@ jobs:
           **/.env*
           **/README.md
           map-app/**
-          db/**
-          project.md
-          assumptions.md
           .vscode/**

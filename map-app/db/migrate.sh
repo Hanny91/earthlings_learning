@@ -4,7 +4,7 @@
 # Each file and its tracking row are committed in a single transaction, so a
 # failed migration leaves nothing behind and stops the run.
 #
-# Usage: DATABASE_URL=postgres://... bash db/migrate.sh
+# Usage (from map-app/): DATABASE_URL=postgres://... bash db/migrate.sh
 
 set -euo pipefail
 

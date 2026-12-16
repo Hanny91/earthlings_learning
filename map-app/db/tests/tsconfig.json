@@ -1,0 +1,9 @@
+{
+  // Type-checks the database tests: npx tsc -p db/tests (from map-app/).
+  // They sit inside map-app, so its node_modules are found as usual.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["."]
+}
