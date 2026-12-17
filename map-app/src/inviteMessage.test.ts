@@ -51,7 +51,8 @@ describe('inviteMessage', () => {
   it('links to the map app with the invite ID', () => {
     const link = linkIn(inviteMessage('Truro Rangers', invite));
     expect(link.origin).toBe('https://earthlingslearning.co.uk');
-    expect(link.pathname).toBe('/map/');
+    // The app's own path: / by default, /map/ in the website's build.
+    expect(link.pathname).toBe(import.meta.env.BASE_URL);
     expect(link.searchParams.get('invite')).toBe(invite.id);
   });
 

@@ -31,9 +31,10 @@ jobs:
         # The logo stays in this repo's assets, which are uploaded with the site.
         VITE_LOGO_URL: /assets/images/Logo.png
         VITE_SITE_NAME: Earthlings Learning
+      # The app defaults to / and dist/; the site serves it at /map/.
       run: |
         npm ci
-        npm run build
+        npm run build -- --base /map/ --outDir ../map --emptyOutDir
 
     - name: Deploy via FTP
       uses: SamKirkland/FTP-Deploy-Action@v4.3.4
