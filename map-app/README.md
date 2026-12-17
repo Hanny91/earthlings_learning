@@ -11,7 +11,7 @@ The shared survey map served at [earthlingslearning.co.uk/map/](https://earthlin
 
 | Part | Where | Notes |
 |---|---|---|
-| Frontend | `src/` | Vite + TypeScript + React, with Leaflet for the map. Builds into `../map/`. |
+| Frontend | `src/` | Vite + TypeScript + React, with Leaflet for the map. Builds into `dist/`; the website's deploy builds into its `map/` folder instead. |
 | Database | Neon Postgres + PostGIS | Schema and security rules in `db/migrations/`. |
 | Auth | Neon Auth with the organization plugin | Wrapped by `src/auth.ts`. |
 | Data access | Neon Data API | Wrapped by `src/pinsApi.ts`. Row-level security in Postgres decides who sees and changes what. |
@@ -48,7 +48,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Then open `http://localhost:5173/map/`.
+Then open `http://localhost:5173/`. To try it under `/map/`, as on the live site, run `npx vite --base /map/` instead.
 
 Fill in `.env.local`:
 
@@ -69,8 +69,8 @@ Without the Neon values, the map and header load, but pins, sign-in and organisa
 | Command | Does |
 |---|---|
 | `npm run dev` | Dev server with hot reload. |
-| `npm run build` | Type-checks, then builds into `../map/`. |
-| `npm run preview` | Serves the built `../map/` locally. |
+| `npm run build` | Type-checks, then builds into `dist/`. |
+| `npm run preview` | Serves the built `dist/` locally. |
 
 ---
 
@@ -106,7 +106,7 @@ Migrations are plain SQL files in `db/migrations/`, named `NNN_description.sql`,
 
 ## Deploying
 
-Pushing to `main` runs *Deploy to GoDaddy*. It builds the map into `map/`, then uploads the site by FTP. `map-app/` (which includes `db/` and `docs/`) is left out of the upload.
+Pushing to `main` runs *Deploy to GoDaddy*. It builds the map with `--base /map/ --outDir ../map`, into the site's `map/` folder, then uploads the site by FTP. `map-app/` (which includes `db/` and `docs/`) is left out of the upload.
 
 **GitHub settings** (Settings → Secrets and variables → Actions):
 

@@ -21,19 +21,13 @@ function siteNameInHtml(siteName: string): Plugin {
   };
 }
 
-// The app is served from earthlingslearning.co.uk/map/, so assets must resolve
-// under /map/ and the build lands in the site's /map/ directory.
+// Vite's defaults: served at / and built into dist/. The Earthlings website's
+// deploy builds with --base /map/ --outDir ../map to serve it at /map/.
 export default defineConfig(({ mode }) => {
   // Reads .env files and, as in CI, VITE_ values already in the environment.
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   return {
-    base: '/map/',
     plugins: [react(), siteNameInHtml(env.VITE_SITE_NAME ?? '')],
-    build: {
-      outDir: '../map',
-      // outDir sits outside the Vite root, so clearing it must be opted into.
-      emptyOutDir: true,
-    },
     test: {
       // Unit tests only. The database tests in db/tests/ need the Neon "dev"
       // branch and run with `npm run test:db` (vitest.db.config.ts).
