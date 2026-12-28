@@ -1,0 +1,4 @@
+[submodule "map-app"]
+	path = map-app
+	url = https://github.com/Hanny91/survey-map.git
+	branch = main
