@@ -12,6 +12,9 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
+      with:
+        # map-app/ is the survey-map repo, at the commit this repo points to.
+        submodules: true
 
     - name: Set up Node
       uses: actions/setup-node@v4
